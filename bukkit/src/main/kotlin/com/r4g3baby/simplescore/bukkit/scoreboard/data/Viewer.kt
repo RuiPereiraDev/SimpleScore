@@ -16,7 +16,7 @@ data class Viewer(
     constructor(player: Player) : this(WeakReference(player))
 
     private data class ScoreboardEntry(
-        val scoreboard: Scoreboard<Player>, val priority: Priority, val order: Long
+        val scoreboard: Scoreboard<Player>?, val priority: Priority, val order: Long
     )
 
     private val entries = ConcurrentHashMap<Provider, ScoreboardEntry>()
@@ -42,15 +42,8 @@ data class Viewer(
         get() = hiding.isNotEmpty()
 
     override fun setScoreboard(scoreboard: Scoreboard<Player>?, provider: Provider, priority: Priority) {
-        if (scoreboard == null) {
-            // As documented in the API, a null scoreboard removes the provider's entry.
-            // Storing a null entry instead would mask valid scoreboards from lower-priority
-            // providers, since the cache picks the highest-priority entry regardless of its value.
-            if (entries.remove(provider) != null) invalidateCache()
-        } else {
-            entries[provider] = ScoreboardEntry(scoreboard, priority, orderCounter.incrementAndGet())
-            invalidateCache()
-        }
+        entries[provider] = ScoreboardEntry(scoreboard, priority, orderCounter.incrementAndGet())
+        invalidateCache()
     }
 
     override fun getScoreboard(provider: Provider): Scoreboard<Player>? {
