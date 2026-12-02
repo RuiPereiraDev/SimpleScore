@@ -39,8 +39,8 @@ public interface Viewer<V : Any> {
 
     /**
      * Represents the current scoreboard associated with a viewer within the system.
-     * This property reflects the highest-priority visible scoreboard among all registered
-     * scoreboards for this viewer.
+     * Returns the scoreboard from the selected provider entry, or `null` if there are no
+     * entries or the selected entry explicitly hides the scoreboard.
      */
     public val scoreboard: Scoreboard<V>?
 
@@ -67,7 +67,9 @@ public interface Viewer<V : Any> {
      * viewer.setScoreboard(myScoreboard, provider)
      * ```
      *
-     * @param scoreboard The scoreboard to be associated with the viewer. If null, removes the existing scoreboard
+     * @param scoreboard The scoreboard to display if this entry is selected. Pass `null` to hide the scoreboard
+     * when this entry is selected, even if lower-priority entries are available. Use [removeScoreboard]
+     * to clear the provider's entry.
      * @param provider The provider that is setting the scoreboard
      */
     public fun setScoreboard(scoreboard: Scoreboard<V>?, provider: Provider): Unit = setScoreboard(
@@ -78,9 +80,8 @@ public interface Viewer<V : Any> {
      * Sets a scoreboard for a specific viewer with the specified priority.
      *
      * The priority system determines which scoreboard is displayed when multiple plugins
-     * set different scoreboards for the same viewer. Higher priority scoreboards take
-     * precedence over lower priority ones. When scoreboards have the same priority,
-     * the most recently set scoreboard will be displayed.
+     * set entries for the same viewer. The highest-priority entry wins. When entries have
+     * the same priority, the most recently set entry wins.
      *
      * Example usage:
      * ```kotlin
@@ -88,7 +89,9 @@ public interface Viewer<V : Any> {
      * viewer.setScoreboard(gameScoreboard, gameProvider, Priority.High)
      * ```
      *
-     * @param scoreboard The scoreboard to be associated with the viewer. If null, removes the existing scoreboard
+     * @param scoreboard The scoreboard to display if this entry is selected. Pass `null` to hide the scoreboard
+     * when this entry is selected, even if lower-priority entries are available. Use [removeScoreboard]
+     * to clear the provider's entry.
      * @param provider The provider that is setting the scoreboard
      * @param priority The priority level for this scoreboard
      * @see Priority
@@ -109,7 +112,7 @@ public interface Viewer<V : Any> {
      * Removes the scoreboard associated with a specific provider.
      *
      * @param provider The provider whose scoreboard should be removed
-     * @return The removed scoreboard, or null if none existed
+     * @return The removed scoreboard, or `null` if the entry explicitly hid it or no entry existed
      */
     public fun removeScoreboard(provider: Provider): Scoreboard<V>?
 
