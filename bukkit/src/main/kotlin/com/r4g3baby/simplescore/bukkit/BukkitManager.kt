@@ -157,7 +157,7 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
     private val worldScoreboardsCache = ConcurrentHashMap<String, List<Scoreboard<Player>>>()
     private fun getForWorld(world: World): List<Scoreboard<Player>> {
         return worldScoreboardsCache.computeIfAbsent(world.name) {
-            for ((predicate, scoreboards) in config.worlds) {
+            for ([predicate, scoreboards] in config.worlds) {
                 if (predicate.test(world.name)) {
                     return@computeIfAbsent scoreboards.mapNotNull(::getScoreboard)
                 }

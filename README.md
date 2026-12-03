@@ -1,7 +1,7 @@
 [![SimpleScore Logo]][GitHub]
 
 [![Latest Release](https://ruipereira.dev/api/badge/release/SimpleScore)](https://github.com/RuiPereiraDev/SimpleScore/releases/latest)
-[![Downloads](https://ruipereira.dev/api/badge/downloads/SimpleScore)][SpigotMC]
+[![Downloads](https://ruipereira.dev/api/badge/downloads/SimpleScore)][Modrinth]
 [![Discord](https://ruipereira.dev/api/badge/discord)][Discord]
 [![Servers](https://ruipereira.dev/api/badge/servers/SimpleScore)][bStats]
 [![Players](https://ruipereira.dev/api/badge/players/SimpleScore)][bStats]
