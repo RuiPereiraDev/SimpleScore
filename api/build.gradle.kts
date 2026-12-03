@@ -5,3 +5,9 @@ plugins {
 kotlin {
     explicitApi()
 }
+
+dokka {
+    dokkaSourceSets.configureEach {
+        includes.from("Module.md")
+    }
+}
