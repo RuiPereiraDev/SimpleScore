@@ -8,6 +8,7 @@ import org.bukkit.entity.Player
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicLong
 
 data class Viewer(
     override val reference: WeakReference<Player>,
@@ -15,11 +16,12 @@ data class Viewer(
     constructor(player: Player) : this(WeakReference(player))
 
     private data class ScoreboardEntry(
-        val scoreboard: Scoreboard<Player>?, val priority: Priority
+        val scoreboard: Scoreboard<Player>?, val priority: Priority, val order: Long
     )
 
     private val entries = ConcurrentHashMap<Provider, ScoreboardEntry>()
     private val hiding = CopyOnWriteArrayList<Provider>()
+    private val orderCounter = AtomicLong()
 
     private var cachedScoreboard: Scoreboard<Player>? = null
     private var isCacheDirty: Boolean = true
@@ -27,7 +29,11 @@ data class Viewer(
     override val scoreboard: Scoreboard<Player>?
         get() {
             if (isCacheDirty) {
-                cachedScoreboard = entries.entries.maxByOrNull { it.value.priority }?.value?.scoreboard
+                // Highest priority first; ties broken by the most recently set entry,
+                // as documented in the API (entry order from the map is not deterministic).
+                cachedScoreboard = entries.entries
+                    .maxWithOrNull(compareBy({ it.value.priority }, { it.value.order }))
+                    ?.value?.scoreboard
                 isCacheDirty = false
             }
             return cachedScoreboard
@@ -36,7 +42,7 @@ data class Viewer(
         get() = hiding.isNotEmpty()
 
     override fun setScoreboard(scoreboard: Scoreboard<Player>?, provider: Provider, priority: Priority) {
-        entries[provider] = ScoreboardEntry(scoreboard, priority)
+        entries[provider] = ScoreboardEntry(scoreboard, priority, orderCounter.incrementAndGet())
         invalidateCache()
     }
 
