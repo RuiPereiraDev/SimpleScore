@@ -1,6 +1,7 @@
 package com.r4g3baby.simplescore.bukkit.command.subcmd
 
 import com.r4g3baby.simplescore.BukkitPlugin
+import com.r4g3baby.simplescore.api.scoreboard.data.Viewer
 import com.r4g3baby.simplescore.bukkit.command.SubCmd
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
@@ -18,8 +19,7 @@ class Info(private val plugin: BukkitPlugin) : SubCmd(plugin, "info") {
 
             val viewer = plugin.manager.getOrCreateViewer(sender)
             sender.sendMessage(plugin.i18n.t("cmd.info.header"))
-            sender.sendMessage(plugin.i18n.t("cmd.info.scoreboard", viewer.scoreboard?.name ?: "none"))
-            sender.sendMessage(plugin.i18n.t("cmd.info.isHidden", viewer.isScoreboardHidden))
+            sendViewerInfo(sender, viewer)
         } else {
             if (args.isNotEmpty()) return targetOther(sender, args)
             sender.sendMessage(plugin.i18n.t("cmd.info.usage.console"))
@@ -32,8 +32,24 @@ class Info(private val plugin: BukkitPlugin) : SubCmd(plugin, "info") {
 
         val viewer = plugin.manager.getOrCreateViewer(target)
         sender.sendMessage(plugin.i18n.t("cmd.info.other.header", target.name))
-        sender.sendMessage(plugin.i18n.t("cmd.info.scoreboard", viewer.scoreboard?.name ?: "none"))
-        sender.sendMessage(plugin.i18n.t("cmd.info.isHidden", viewer.isScoreboardHidden))
+        sendViewerInfo(sender, viewer)
+    }
+
+    private fun sendViewerInfo(sender: CommandSender, viewer: Viewer<Player>) {
+        val entry = viewer.scoreboardEntry
+        sender.sendMessage(plugin.i18n.t("cmd.info.scoreboard", entry?.scoreboard?.name ?: "none"))
+        if (entry != null) {
+            sender.sendMessage(plugin.i18n.t("cmd.info.scoreboard.provider", entry.provider.name))
+            sender.sendMessage(plugin.i18n.t("cmd.info.scoreboard.priority", entry.priority.name))
+        }
+
+        val hidingProviders = viewer.hidingProviders
+        sender.sendMessage(plugin.i18n.t("cmd.info.isHidden", hidingProviders.isNotEmpty()))
+        if (hidingProviders.isNotEmpty()) {
+            sender.sendMessage(
+                plugin.i18n.t("cmd.info.isHidden.providers", hidingProviders.joinToString(", ") { it.name })
+            )
+        }
     }
 
     override fun onTabComplete(sender: CommandSender, args: Array<out String>): List<String> {
