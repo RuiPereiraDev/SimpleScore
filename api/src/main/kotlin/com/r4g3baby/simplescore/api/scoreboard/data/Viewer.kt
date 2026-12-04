@@ -4,191 +4,115 @@ import com.r4g3baby.simplescore.api.scoreboard.Scoreboard
 import java.lang.ref.WeakReference
 
 /**
- * Represents a player that is capable of viewing a scoreboard and managing its visibility.
- * This interface serves as the core component for managing individual player's scoreboard state,
- * handling multiple scoreboard providers, and managing display priorities.
+ * Tracks scoreboard assignments and visibility state for an individual player.
  *
- * Key features:
- * - Manages multiple scoreboards from different sources (plugins/services)
- * - Implements a priority system for scoreboard display
- * - Handles scoreboard visibility states
- * - Provides memory-safe player references
+ * Multiple [Provider] instances can independently register scoreboards with [Priority] levels or
+ * request to hide the scoreboard without interfering with one another.
  *
- * Example usage:
- * ```kotlin
- * val viewer = Viewer(player)
- * val provider = Provider("MyPlugin", "game")
- *
- * // Set up a scoreboard with high priority
- * viewer.setScoreboard(gameScoreboard, provider, Priority.High)
- *
- * // Temporarily hide the scoreboard
- * viewer.hideScoreboard(provider)
- * ```
- *
- * @param V The type of the platform-specific player object.
+ * @param V The platform-specific player type.
  */
-
 public interface Viewer<V : Any> {
     /**
-     * Holds a weak reference to a viewer object of type [V]. This reference allows
-     * the viewer to be accessed while still allowing it to be garbage collected if
-     * no strong references exist.
+     * A [WeakReference] to the underlying player instance of type [V], allowing garbage collection
+     * once no strong references remain.
      */
     public val reference: WeakReference<V>
 
     /**
-     * Represents the current scoreboard associated with a viewer within the system.
-     * Returns the scoreboard from the selected provider entry, or `null` if there are no
-     * entries or the selected entry explicitly hides the scoreboard.
+     * The currently active [Scoreboard] selected from the highest-priority [Provider] entry, or `null`
+     * if no entries exist or the winning entry explicitly hides the scoreboard.
      */
     public val scoreboard: Scoreboard<V>?
 
     /**
-     * Indicates whether the scoreboard is currently hidden for the viewer.
-     * The scoreboard is considered hidden if any plugin/service has requested
-     * it to be hidden through [hideScoreboard].
-     *
-     * Note: Individual hide requests are stacked - the scoreboard will remain hidden
-     * until all plugins that requested to hide it call [showScoreboard].
+     * Whether the scoreboard is currently hidden for this viewer by at least one active [hideScoreboard]
+     * request.
      */
     public val isScoreboardHidden: Boolean
 
     /**
-     * Sets a scoreboard for a specific viewer with a default priority of [Priority.Normal].
+     * Registers or updates the scoreboard entry for [provider] using [Priority.Normal].
+     * Delegates to the priority-aware [setScoreboard] overload.
      *
-     * The provider system allows multiple plugins to manage scoreboards independently
-     * without interfering with each other. Each plugin should use a unique provider
-     * to prevent conflicts with other plugins.
-     *
-     * Example usage:
-     * ```kotlin
-     * val provider = Provider("MyPlugin", "lobby")
-     * viewer.setScoreboard(myScoreboard, provider)
-     * ```
-     *
-     * @param scoreboard The scoreboard to display if this entry is selected. Pass `null` to hide the scoreboard
-     * when this entry is selected, even if lower-priority entries are available. Use [removeScoreboard]
-     * to clear the provider's entry.
-     * @param provider The provider that is setting the scoreboard
+     * @param scoreboard The [Scoreboard] to display when this entry is selected, or `null` to explicitly
+     * hide the scoreboard even if lower-priority entries exist. Use [removeScoreboard] to clear the entry.
+     * @param provider The [Provider] owning this scoreboard entry.
      */
     public fun setScoreboard(scoreboard: Scoreboard<V>?, provider: Provider): Unit = setScoreboard(
         scoreboard, provider, Priority.Normal
     )
 
     /**
-     * Sets a scoreboard for a specific viewer with the specified priority.
+     * Registers or updates the scoreboard entry for [provider] with the given [priority].
      *
-     * The priority system determines which scoreboard is displayed when multiple plugins
-     * set entries for the same viewer. The highest-priority entry wins. When entries have
-     * the same priority, the most recently set entry wins.
+     * When multiple entries exist, the highest-[Priority] entry wins; ties are broken by the most
+     * recently set entry.
      *
-     * Example usage:
-     * ```kotlin
-     * val gameProvider = Provider("MyPlugin", "game")
-     * viewer.setScoreboard(gameScoreboard, gameProvider, Priority.High)
-     * ```
-     *
-     * @param scoreboard The scoreboard to display if this entry is selected. Pass `null` to hide the scoreboard
-     * when this entry is selected, even if lower-priority entries are available. Use [removeScoreboard]
-     * to clear the provider's entry.
-     * @param provider The provider that is setting the scoreboard
-     * @param priority The priority level for this scoreboard
-     * @see Priority
+     * @param scoreboard The [Scoreboard] to display when this entry is selected, or `null` to explicitly
+     * hide the scoreboard even if lower-priority entries exist. Use [removeScoreboard] to clear the entry.
+     * @param provider The [Provider] owning this scoreboard entry.
+     * @param priority The [Priority] level assigned to this entry.
      */
     public fun setScoreboard(scoreboard: Scoreboard<V>?, provider: Provider, priority: Priority)
 
     /**
-     * Retrieves the scoreboard currently associated with a specific provider.
-     * This method allows plugins to check their current scoreboard without affecting
-     * the display state.
+     * Retrieves the [Scoreboard] currently registered for [provider].
      *
-     * @param provider The provider whose scoreboard should be retrieved
-     * @return The Scoreboard currently set by the specified provider, or null if none exists
+     * @param provider The [Provider] whose entry to inspect.
+     * @return The [Scoreboard] set for [provider], or `null` if no entry exists or the entry explicitly
+     * hides the scoreboard.
      */
     public fun getScoreboard(provider: Provider): Scoreboard<V>?
 
     /**
-     * Removes the scoreboard associated with a specific provider.
+     * Removes the scoreboard entry and associated priority registered for [provider].
      *
-     * @param provider The provider whose scoreboard should be removed
-     * @return The removed scoreboard, or `null` if the entry explicitly hid it or no entry existed
+     * @param provider The [Provider] whose entry to remove.
+     * @return The removed [Scoreboard], or `null` if no entry existed or the entry explicitly hid the
+     * scoreboard.
      */
     public fun removeScoreboard(provider: Provider): Scoreboard<V>?
 
     /**
-     * Sets a priority level for operations associated with a specific provider.
-     * This priority affects how this plugin's scoreboard is displayed relative to other
-     * plugins' scoreboards.
+     * Updates the [Priority] of an existing scoreboard entry for [provider]. Has no effect if [provider]
+     * has no registered entry.
      *
-     * The priority setting persists even if the scoreboard is temporarily removed,
-     * allowing consistent priority management across multiple operations.
-     *
-     * Example usage:
-     * ```kotlin
-     * // Set high priority for important game states
-     * viewer.setPriority(Priority.High, gameProvider)
-     *
-     * // Remove custom priority, reverting to default
-     * viewer.setPriority(null, provider)
-     * ```
-     *
-     * @param priority The priority level to be assigned, or null to reset to default
-     * @param provider The provider whose priority should be changed
+     * @param priority The new [Priority] to assign, or `null` to reset the entry to [Priority.Normal].
+     * @param provider The [Provider] whose entry priority to update.
      */
     public fun setPriority(priority: Priority?, provider: Provider)
 
     /**
-     * Retrieves the current priority level set for a specific provider.
-     * This allows plugins to check their current priority status and make
-     * decisions based on it.
+     * Retrieves the [Priority] of the scoreboard entry registered for [provider].
      *
-     * Priority levels affect the visibility of scoreboards when multiple providers
-     * are attempting to display scoreboards simultaneously. Higher priority scoreboards
-     * take precedence over lower priority ones.
-     *
-     * Example usage:
-     * ```kotlin
-     * val currentPriority = viewer.getPriority(provider)
-     * if (currentPriority == null || currentPriority < Priority.High) {
-     *     viewer.setPriority(Priority.High, provider)
-     * }
-     * ```
-     *
-     * @param provider The provider whose priority level should be retrieved
-     * @return The current Priority level, or null if using default priority
+     * @param provider The [Provider] whose entry priority to retrieve.
+     * @return The entry's [Priority], or `null` if [provider] has no registered entry.
      */
     public fun getPriority(provider: Provider): Priority?
 
     /**
-     * Temporarily hides the scoreboard for this viewer, as requested by a specific
-     * provider. Multiple providers can request to hide the scoreboard, and it
-     * will remain hidden until all hiding requests are cleared.
+     * Adds a hide request for [provider]. Hide requests are tracked per provider, so the scoreboard
+     * remains hidden until every hiding provider calls [showScoreboard].
      *
-     * This operation doesn't remove the scoreboard assignment, it only affects
-     * the display state.
-     *
-     * @param provider The provider requesting to hide the scoreboard
-     * @return true if the provider had no pending hide requests, false otherwise
+     * @param provider The [Provider] requesting to hide the scoreboard.
+     * @return `true` if a new hide request was added, `false` if [provider] was already hiding the scoreboard.
      */
     public fun hideScoreboard(provider: Provider): Boolean
 
     /**
-     * Removes a hide request for the scoreboard from a specific provider.
-     * The scoreboard will become visible again only when all providers that requested
-     * to hide it have called this method.
+     * Removes the hide request previously registered by [provider]. The scoreboard becomes visible again
+     * only once no hide requests remain.
      *
-     * @param provider The provider that previously requested to hide the scoreboard
-     * @return true if the provider had a pending hide request, false otherwise
+     * @param provider The [Provider] clearing its hide request.
+     * @return `true` if [provider] had an active hide request that was removed, `false` otherwise.
      */
     public fun showScoreboard(provider: Provider): Boolean
 
     /**
-     * Checks if a specific provider has requested to hide the scoreboard.
-     * This can be used to verify the current hiding state for a particular identifier.
+     * Checks whether [provider] currently has an active hide request on this viewer.
      *
-     * @param provider The provider to check
-     * @return true if the specified provider has requested to hide the scoreboard, false otherwise
+     * @param provider The [Provider] to check.
+     * @return `true` if [provider] is currently hiding the scoreboard, `false` otherwise.
      */
     public fun isHidingScoreboard(provider: Provider): Boolean
 }

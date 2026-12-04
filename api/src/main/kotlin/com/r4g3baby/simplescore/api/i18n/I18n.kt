@@ -1,28 +1,26 @@
 package com.r4g3baby.simplescore.api.i18n
 
 /**
- * An interface that defines internationalization (i18n) functionalities for translating keys into
- * language-specific strings. This interface provides methods to support localization, allowing
- * dynamic translation of strings using keys and optional arguments.
+ * Provides localized message translation using configured language bundles.
  */
 public interface I18n {
     /**
-     * Translates a key into the appropriate language-specific string with optional arguments for formatting.
+     * Shorthand alias for [trans].
      *
-     * @param key The key to be translated.
-     * @param args Optional arguments to be inserted into the translated string.
-     * @param prefixed Flag indicating whether the key should be prefixed.
-     * @return The translated string with applied formatting.
+     * @param key The translation key to look up.
+     * @param args Optional formatting arguments substituted into the translated message.
+     * @param prefixed Whether to prepend the configured plugin prefix to the translated message.
+     * @return The formatted, color-translated message.
      */
     public fun t(key: String, vararg args: Any, prefixed: Boolean = true): String = trans(key, *args, prefixed = prefixed)
 
     /**
-     * Translates a key into the appropriate language-specific string with optional arguments for formatting.
+     * Translates the given key into a localized string, applying color codes and optional formatting arguments.
      *
-     * @param key The key to be translated.
-     * @param args Optional arguments to be inserted into the translated string.
-     * @param prefixed Flag indicating whether the key should be prefixed.
-     * @return The translated string with applied formatting.
+     * @param key The translation key to look up.
+     * @param args Optional formatting arguments substituted into the translated message.
+     * @param prefixed Whether to prepend the configured plugin prefix to the translated message.
+     * @return The formatted, color-translated message.
      */
     public fun trans(key: String, vararg args: Any, prefixed: Boolean = true): String
 }

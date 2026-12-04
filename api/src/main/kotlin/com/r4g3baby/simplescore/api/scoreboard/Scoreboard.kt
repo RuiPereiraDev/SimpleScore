@@ -3,50 +3,46 @@ package com.r4g3baby.simplescore.api.scoreboard
 import com.r4g3baby.simplescore.api.scoreboard.condition.Conditional
 
 /**
- * Represents a scoreboard that can be displayed to viewers.
- * A scoreboard contains titles, scores, and conditions that determine its visibility.
+ * Represents a displayable scoreboard composed of [titles], [scores], and visibility conditions.
  *
- * @param V The type of the platform-specific player object.
+ * @param V The platform-specific player type.
  */
 public interface Scoreboard<V : Any> : Conditional<V> {
     /**
-     * The unique name of the scoreboard, used for identification.
+     * The unique name identifying this scoreboard.
      */
     public val name: String
 
     /**
-     * A list of lines that can be used as titles for the scoreboard.
-     * The actual title displayed may vary based on conditions and animation.
+     * The candidate [ScoreboardLine] entries for the scoreboard title, evaluated in order.
      */
     public val titles: List<ScoreboardLine<V>>
 
     /**
-     * A list of scores to be displayed on the scoreboard.
-     * Each score represents a line in the scoreboard with an associated value.
+     * The [ScoreboardScore] entries belonging to this scoreboard.
      */
     public val scores: List<ScoreboardScore<V>>
 
     /**
-     * Updates the state of the scoreboard for the next frame.
-     * This method is called periodically to animate titles and scores.
+     * Advances the internal animation and render state of all [titles] and [scores] by one tick.
      */
     public fun tick()
 
     /**
-     * Gets the current title line to be displayed for a specific viewer.
+     * Retrieves the first visible title [ScoreboardLine] for the given player.
      *
-     * @param viewer The platform-specific player object for whom the title is being retrieved.
-     * @param varReplacer A function to replace variables in the title text.
-     * @return The current title line, or null if no title should be displayed.
+     * @param viewer The player to evaluate title visibility for.
+     * @param varReplacer The [VarReplacer] used to resolve placeholders when evaluating title conditions.
+     * @return The first visible title [ScoreboardLine], or `null` if none match.
      */
     public fun getTitle(viewer: V, varReplacer: VarReplacer<V>): ScoreboardLine<V>?
 
     /**
-     * Gets the list of scores to be displayed for a specific viewer.
+     * Retrieves all [ScoreboardScore] entries visible to the given player.
      *
-     * @param viewer The platform-specific player object for whom the scores are being retrieved.
-     * @param varReplacer A function to replace variables in the score texts.
-     * @return A list of scores to be displayed to the viewer.
+     * @param viewer The player to evaluate score visibility for.
+     * @param varReplacer The [VarReplacer] used to resolve placeholders when evaluating score conditions.
+     * @return The list of visible [ScoreboardScore] entries.
      */
     public fun getScores(viewer: V, varReplacer: VarReplacer<V>): List<ScoreboardScore<V>>
 }

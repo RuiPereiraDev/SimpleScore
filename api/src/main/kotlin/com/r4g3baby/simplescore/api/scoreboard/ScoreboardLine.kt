@@ -4,51 +4,51 @@ import com.r4g3baby.simplescore.api.scoreboard.condition.Conditional
 import com.r4g3baby.simplescore.api.scoreboard.effect.TextEffect
 
 /**
- * Represents a line of text that can be displayed on a scoreboard.
- * A scoreboard line can have text effects applied to it and conditions that determine its visibility.
+ * Represents a renderable line of text for a scoreboard title or score, supporting [TextEffect]
+ * styling and visibility conditions.
  *
- * @param V The type of the platform-specific player object.
+ * @param V The platform-specific player type.
  */
 public interface ScoreboardLine<V : Any> : Conditional<V> {
     /**
-     * A list of text effects to be applied to the line's text.
-     * These effects can modify the appearance of the text, such as adding colors or animations.
+     * The [TextEffect] instances applied sequentially to the rendered text of this line.
      */
     public val textEffects: List<TextEffect>
 
     /**
-     * A unique identifier for this line.
-     * This is used to distinguish between different lines in the scoreboard.
+     * The unique identifier distinguishing this line across render updates.
      */
     public val uid: String
 
     /**
-     * Updates the state of the line for the next frame.
-     * This method is called periodically to animate the line.
+     * Advances the internal animation and render counter of this line by one tick.
      */
     public fun tick()
 
     /**
-     * Determines whether the line should be rendered in the current frame.
+     * Checks whether this line's text should be re-evaluated on the current tick, such as on a frame
+     * change or render interval.
      *
-     * @return True if the line should be rendered, false otherwise.
+     * @return `true` if [currentText] should be recomputed this tick, `false` to reuse the previously
+     * rendered text.
      */
     public fun shouldRender(): Boolean
 
     /**
-     * Gets the current text to be displayed for a specific viewer.
+     * Produces the rendered text of this line for the given player, resolving placeholders and applying
+     * [textEffects].
      *
-     * @param viewer The platform-specific player object for whom the text is being retrieved.
-     * @param varReplacer A function to replace variables in the text.
-     * @return The current text to be displayed.
+     * @param viewer The player to render the text for.
+     * @param varReplacer The [VarReplacer] used to resolve placeholders in the line text.
+     * @return The rendered line text.
      */
     public fun currentText(viewer: V, varReplacer: VarReplacer<V>): String
 
     /**
-     * Applies all text effects to the given text.
+     * Applies all [textEffects] in order to the given text.
      *
-     * @param text The original text to apply effects to.
-     * @return The text with all effects applied.
+     * @param text The input text to transform.
+     * @return The text after applying every effect in [textEffects].
      */
     public fun applyEffects(text: String): String {
         return textEffects.fold(text) { acc, textEffect -> textEffect.apply(acc) }

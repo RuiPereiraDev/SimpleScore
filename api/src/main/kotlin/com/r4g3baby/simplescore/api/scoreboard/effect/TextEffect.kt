@@ -1,15 +1,14 @@
 package com.r4g3baby.simplescore.api.scoreboard.effect
 
 /**
- * Functional interface for applying visual effects to text.
- * Text effects can modify the appearance of text, such as adding colors, animations, or other visual enhancements.
+ * Functional interface that transforms scoreboard line text to apply visual styling or effects.
  */
 public fun interface TextEffect {
     /**
-     * Applies the effect to the given text.
+     * Applies this effect to the given text.
      *
-     * @param text The original text to apply the effect to.
-     * @return The text with the effect applied.
+     * @param text The input text to transform.
+     * @return The resulting text with the effect applied.
      */
     public fun apply(text: String): String
 }

@@ -8,26 +8,24 @@ import com.r4g3baby.simplescore.api.scoreboard.data.Viewer
 import java.util.*
 
 /**
- * Interface representing the Manager, responsible for handling platform-specific
- * resources, configurations, internationalization, variable replacement, scoreboards, and viewers.
+ * Central coordinator managing platform resources, configuration, localization, placeholders,
+ * scoreboards, and tracked viewers.
  *
- * @param V The type of the platform-specific player object.
+ * @param V The platform-specific player type.
  */
 public interface Manager<V : Any> {
     /**
-     * Companion object for the Manager class that provides static access to set
-     * and retrieve the singleton instance of the Manager.
+     * Provides static access to register and retrieve the active [Manager] singleton.
      */
     public companion object {
         private var instance: Manager<*>? = null
 
         /**
-         * Sets the instance of the Manager. This method ensures that the Manager
-         * instance can only be set once, subsequent calls will result in an exception.
+         * Registers the active [Manager] singleton. Can only be called once.
          *
-         * @param instance The Manager instance to be set. This instance provides
-         * functionality and coordination for managing scoreboards and viewers.
-         * @throws IllegalStateException if the Manager instance has already been set.
+         * @param V The platform-specific player type.
+         * @param instance The [Manager] instance to register.
+         * @throws IllegalStateException If a [Manager] instance has already been set.
          */
         @JvmStatic
         public fun <V : Any> setInstance(instance: Manager<V>) {
@@ -36,12 +34,11 @@ public interface Manager<V : Any> {
         }
 
         /**
-         * Retrieves the singleton instance of the Manager class.
-         * This method ensures that an instance has been set before returning it,
-         * throwing an exception if the instance is not yet initialized.
+         * Retrieves the registered [Manager] singleton.
          *
-         * @return The singleton instance of Manager.
-         * @throws IllegalStateException if the instance has not been initialized.
+         * @param V The platform-specific player type.
+         * @return The active [Manager] instance.
+         * @throws IllegalStateException If no [Manager] instance has been set yet.
          */
         @JvmStatic
         public fun <V : Any> getInstance(): Manager<V> {
@@ -52,101 +49,72 @@ public interface Manager<V : Any> {
     }
 
     /**
-     * Represents the platform object associated with the Manager.
-     * The platform provides methods and properties to interact with
-     * and manage the platform-specific resources, such as scoreboards
-     * and player interactions.
-     *
-     * @param V The type of the platform-specific player object.
+     * The [Platform] instance hosting this manager.
      */
     public val platform: Platform<V>
 
     /**
-     * Holds the primary configuration for the platform, encapsulating various settings
-     * and parameters required for operation, including language settings, versioning,
-     * update checks, and specific configurations for conditions and scoreboards.
-     *
-     * @param V The type of the platform-specific player object.
+     * The loaded [MainConfig] containing plugin settings, conditions, and scoreboards.
      */
     public val config: MainConfig<V>
 
     /**
-     * Provides access to the internationalization (i18n) component within the Manager.
-     * This property allows for the translation of strings into different languages,
-     * utilizing keys and optional arguments as well as prefixes as needed.
-     * It facilitates localization and ensures that messages can be easily adapted
-     * for various languages and regions.
+     * The [I18n] instance used to translate localized plugin messages.
      */
     public val i18n: I18n
 
     /**
-     * A functional interface representing a mechanism for replacing variables in a text string
-     * with corresponding values for a given viewer.
-     *
-     * The `varReplacer` property is used to transform specific placeholders within text with
-     * actual values derived from the context of the viewer.
-     *
-     * @receiver A Manager instance which manages the resources related to scoreboards and viewers.
-     * @param V The type of the platform-specific player object.
-     * @return An implementation of `VarReplacer` interface capable of executing variable replacement
-     * logic in text strings.
+     * The [VarReplacer] used to resolve placeholders for a player.
      */
     public val varReplacer: VarReplacer<V>
 
     /**
-     * Loads the current configuration settings into the system. This method is
-     * responsible for initializing and updating the necessary fields, resources,
-     * and state within the application according to the latest configuration
-     * data available. It ensures that the system components operate based on
-     * consistent and updated configuration values.
+     * Loads or reloads the plugin configuration and translations, refreshing managed scoreboard state.
      */
     public fun loadConfiguration()
 
     /**
-     * Represents the collection of scoreboards managed by the system.
-     * Each scoreboard within the list is associated with a specific viewer type `V`.
-     * This property provides centralized access to all currently managed scoreboards.
+     * All [Scoreboard] instances currently available, including configured and dynamically added scoreboards.
      */
     public val scoreboards: List<Scoreboard<V>>
 
     /**
-     * Retrieves a scoreboard by its name.
+     * Retrieves a [Scoreboard] by its name, checking configured scoreboards before dynamically added ones.
      *
-     * @param name The name of the scoreboard to be retrieved.
-     * @return The scoreboard associated with the given name, or null if no scoreboard with that name exists.
+     * @param name The unique name of the scoreboard.
+     * @return The matching [Scoreboard], or `null` if no scoreboard with that name exists.
      */
     public fun getScoreboard(name: String): Scoreboard<V>?
 
     /**
-     * Adds a new scoreboard to the manager.
+     * Registers a dynamic [Scoreboard] by its [Scoreboard.name], replacing any previously added dynamic
+     * scoreboard with the same name. Configured scoreboards with the same name take precedence in
+     * [getScoreboard].
      *
-     * @param scoreboard The scoreboard to be added.
-     * @return The added scoreboard if successful, or null if a scoreboard with the same name already exists.
+     * @param scoreboard The [Scoreboard] to register.
+     * @return The previously registered dynamic [Scoreboard] with the same name, or `null` if none existed.
      */
     public fun addScoreboard(scoreboard: Scoreboard<V>): Scoreboard<V>?
 
     /**
-     * Removes a specified scoreboard from the manager.
+     * Removes a dynamically added [Scoreboard] matching the given scoreboard's [Scoreboard.name].
+     * Configured scoreboards are not affected.
      *
-     * @param scoreboard The scoreboard to be removed.
-     * @return The removed scoreboard if successful, or null if the scoreboard was not found.
+     * @param scoreboard The [Scoreboard] to remove.
+     * @return The removed [Scoreboard], or `null` if no matching dynamic scoreboard was registered.
      */
     public fun removeScoreboard(scoreboard: Scoreboard<V>): Scoreboard<V>?
 
     /**
-     * A list that holds the current viewers within the manager context.
-     * Each viewer is associated with platform-specific player interaction
-     * capabilities and allows for management of scoreboard visibility and updates.
-     *
-     * @param V The type representing the platform-specific player object.
+     * All [Viewer] instances currently tracked by this manager.
      */
     public val viewers: List<Viewer<V>>
 
     /**
-     * Retrieves a viewer associated with the given unique identifier.
+     * Retrieves the tracked [Viewer] for the given player [UUID].
      *
-     * @param uniqueID The unique identifier used to locate the viewer.
-     * @return The viewer associated with the provided unique identifier, or null if no viewer is found.
+     * @param uniqueID The player's unique identifier.
+     * @return The tracked [Viewer], or `null` if no viewer is registered for that identifier.
      */
     public fun getViewer(uniqueID: UUID): Viewer<V>?
 }

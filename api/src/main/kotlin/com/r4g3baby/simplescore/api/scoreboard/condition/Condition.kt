@@ -3,23 +3,22 @@ package com.r4g3baby.simplescore.api.scoreboard.condition
 import com.r4g3baby.simplescore.api.scoreboard.VarReplacer
 
 /**
- * Represents a condition that can be evaluated within a given context.
+ * Represents a named predicate evaluated against a player to control scoreboard visibility.
  *
- * @param V The type of the platform-specific player object.
+ * @param V The platform-specific player type.
  */
 public interface Condition<V : Any> {
     /**
-     * The name of the condition, which serves as an identifier for reference and distinction purposes.
-     * It provides a way to uniquely recognize and handle specific conditions when working with a collection of conditions.
+     * The unique name identifying this condition.
      */
     public val name: String
 
     /**
-     * Evaluates the condition in a given context identified by the viewer.
+     * Evaluates whether this condition is satisfied for the given player.
      *
-     * @param viewer The context or viewer in which the condition is evaluated.
-     * @param varReplacer An instance of VarReplacer used to handle variable replacements within the condition.
-     * @return Returns true if the condition is satisfied within the given context, false otherwise.
+     * @param viewer The player to evaluate this condition for.
+     * @param varReplacer The [VarReplacer] used to resolve placeholders during evaluation.
+     * @return `true` if the condition is satisfied, `false` otherwise.
      */
     public fun check(viewer: V, varReplacer: VarReplacer<V>): Boolean
 }

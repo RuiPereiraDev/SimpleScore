@@ -6,44 +6,37 @@ import java.io.File
 import java.util.logging.Logger
 
 /**
- * Represents the platform on which the plugin is running.
- * This interface provides methods to interact with the platform's resources.
+ * Represents the host platform running the plugin and exposes its core runtime resources.
  *
- * @param V The type of the platform-specific player object.
+ * @param V The platform-specific player type.
  */
 public interface Platform<V : Any> {
+    /**
+     * The default [Provider] identifying the plugin on this platform.
+     */
     public val provider: Provider
 
     /**
-     * The manager property serves as the primary interface for accessing and
-     * manipulating the platform's resources related to scoreboards, viewers,
-     * and configurations. It provides essential functionality needed to manage
-     * the platform-specific player interactions and game elements.
-     *
-     * @param V The type of the platform-specific player object.
+     * The [Manager] coordinating configurations, scoreboards, and viewers on this platform.
      */
     public val manager: Manager<V>
 
     /**
-     * Provides access to the internationalization (i18n) features of the platform.
-     * The i18n object enables the translation of keys into different languages,
-     * optionally using arguments and prefixes, to support localization.
-     *
-     * @return An instance of the I18n interface that allows for the translation of strings.
+     * The [I18n] instance used to translate localized messages. Delegates to [Manager.i18n].
      */
     public val i18n: I18n get() = manager.i18n
 
     /**
-     * Retrieves the logger instance associated with the platform.
+     * Retrieves the [Logger] used to output platform messages.
      *
-     * @return The logger instance used for logging platform-specific messages and activities.
+     * @return The platform [Logger].
      */
     public fun getLogger(): Logger
 
     /**
-     * Retrieves the data folder associated with the platform.
+     * Retrieves the plugin's data directory for storing configuration and resource files.
      *
-     * @return The File object representing the data folder in the file system.
+     * @return The [File] pointing to the plugin's data folder.
      */
     public fun getDataFolder(): File
 }

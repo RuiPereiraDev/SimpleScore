@@ -3,51 +3,48 @@ package com.r4g3baby.simplescore.api.scoreboard
 import com.r4g3baby.simplescore.api.scoreboard.condition.Conditional
 
 /**
- * Represents a score entry in a scoreboard.
- * A score entry consists of an identifier, a score value, and one or more lines of text.
+ * Represents a score entry within a scoreboard, pairing a numeric [value] with candidate [lines]
+ * and visibility conditions.
  *
- * @param V The type of the platform-specific player object.
+ * @param V The platform-specific player type.
  */
 public interface ScoreboardScore<V : Any> : Conditional<V> {
     /**
-     * A unique identifier for this score entry.
-     * This is used to distinguish between different score entries in the scoreboard.
+     * The unique identifier distinguishing this score entry across scoreboard updates.
      */
     public val uid: String
 
     /**
-     * The score value as a string.
-     * This can be a fixed value or a placeholder that will be replaced at runtime.
+     * The raw score value as a string, which may be a literal integer or contain placeholders resolved
+     * at runtime.
      */
     public val value: String
 
     /**
-     * A list of lines that can be displayed for this score entry.
-     * The actual line displayed may vary based on conditions and animation.
+     * The candidate [ScoreboardLine] entries for this score, evaluated in order.
      */
     public val lines: List<ScoreboardLine<V>>
 
     /**
-     * Determines whether the numeric value of this score should be hidden.
-     * If true, only the text content will be displayed.
+     * Whether the numeric score value is hidden on supported clients so only the line text is shown.
      */
     public val hideNumber: Boolean
 
     /**
-     * Gets the score value as an integer for a specific viewer.
+     * Resolves [value] for the given player and parses it as an integer.
      *
-     * @param viewer The platform-specific player object for whom the score is being retrieved.
-     * @param varReplacer A function to replace variables in the score value.
-     * @return The score value as an integer, or null if the score cannot be parsed as an integer.
+     * @param viewer The player to resolve placeholders for.
+     * @param varReplacer The [VarReplacer] used to resolve placeholders in [value].
+     * @return The parsed integer score value, or `null` if it cannot be parsed as an [Int].
      */
     public fun getValueAsInteger(viewer: V, varReplacer: VarReplacer<V>): Int?
 
     /**
-     * Gets the current line to be displayed for a specific viewer.
+     * Retrieves the first visible [ScoreboardLine] for this score entry and player.
      *
-     * @param viewer The platform-specific player object for whom the line is being retrieved.
-     * @param varReplacer A function to replace variables in the line text.
-     * @return The current line, or null if no line should be displayed.
+     * @param viewer The player to evaluate line visibility for.
+     * @param varReplacer The [VarReplacer] used to resolve placeholders when evaluating line conditions.
+     * @return The first visible [ScoreboardLine], or `null` if none match.
      */
     public fun getLine(viewer: V, varReplacer: VarReplacer<V>): ScoreboardLine<V>?
 }
