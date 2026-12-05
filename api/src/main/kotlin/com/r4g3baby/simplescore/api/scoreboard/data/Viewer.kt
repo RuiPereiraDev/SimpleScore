@@ -13,22 +13,53 @@ import java.lang.ref.WeakReference
  */
 public interface Viewer<V : Any> {
     /**
+     * Represents a scoreboard assignment registered by a [Provider] with a specific [Priority].
+     *
+     * @param V The platform-specific player type.
+     * @property provider The [Provider] that owns this scoreboard entry.
+     * @property scoreboard The [Scoreboard] to display, or `null` if this entry explicitly hides
+     * lower-priority scoreboards.
+     * @property priority The [Priority] level assigned to this entry.
+     */
+    public data class ScoreboardEntry<V : Any>(
+        val provider: Provider,
+        val scoreboard: Scoreboard<V>?,
+        val priority: Priority
+    )
+
+    /**
      * A [WeakReference] to the underlying player instance of type [V], allowing garbage collection
      * once no strong references remain.
      */
     public val reference: WeakReference<V>
 
     /**
+     * The currently winning [ScoreboardEntry] selected from the highest-[Priority] [Provider]
+     * entry (with ties broken by the most recently set entry), or `null` if no entries exist.
+     *
+     * Note that [ScoreboardEntry.scoreboard] may still be `null` when the winning [Provider]
+     * explicitly registered a `null` scoreboard to hide lower-priority entries.
+     */
+    public val scoreboardEntry: ScoreboardEntry<V>?
+
+    /**
      * The currently active [Scoreboard] selected from the highest-priority [Provider] entry, or `null`
      * if no entries exist or the winning entry explicitly hides the scoreboard.
      */
     public val scoreboard: Scoreboard<V>?
+        get() = scoreboardEntry?.scoreboard
+
+    /**
+     * An immutable snapshot of all [Provider] instances currently hiding the scoreboard for this viewer.
+     */
+    public val hidingProviders: Set<Provider>
 
     /**
      * Whether the scoreboard is currently hidden for this viewer by at least one active [hideScoreboard]
      * request.
      */
     public val isScoreboardHidden: Boolean
+        get() = hidingProviders.isNotEmpty()
 
     /**
      * Registers or updates the scoreboard entry for [provider] using [Priority.Normal].
