@@ -31,6 +31,8 @@ class ScoreboardsConfig(
     }
 
     override fun loadVariables(config: YamlConfiguration) {
+        scoreboards.clear()
+
         config.getKeys(false).forEach { name ->
             val section = config.getConfigurationSection(name) ?: return@forEach
 
@@ -102,7 +104,7 @@ class ScoreboardsConfig(
         return when {
             isString(path) -> {
                 val text = getString(path)
-                listOf(if (text.isBlank()) BlankLine() else StaticLine(text, defaultRenderEvery))
+                listOf(if (text.isEmpty()) BlankLine() else StaticLine(text, defaultRenderEvery))
             }
 
             isList(path) -> {
@@ -111,7 +113,9 @@ class ScoreboardsConfig(
                         getList(path).forEachIndexed { i, line ->
                             if (line !is Map<*, *>) {
                                 if (line is String) {
-                                    lineList.add(StaticLine(line, defaultRenderEvery))
+                                    lineList.add(
+                                        if (line.isEmpty()) BlankLine() else StaticLine(line, defaultRenderEvery)
+                                    )
                                     return@forEachIndexed
                                 }
                                 plugin.logger.warning("Invalid frame value for '${this.currentPath}.$path[$i]'.")
@@ -132,9 +136,10 @@ class ScoreboardsConfig(
             }
 
             isConfigurationSection(path) -> {
-                if (contains("frames")) {
-                    listOf(parseAnimatedLine(defaultVisibleFor, defaultRenderEvery))
-                } else listOf(parseStaticLine(defaultRenderEvery))
+                val section = getConfigurationSection(path)
+                if (section.contains("frames")) {
+                    listOf(section.parseAnimatedLine(defaultVisibleFor, defaultRenderEvery))
+                } else listOf(section.parseStaticLine(defaultRenderEvery))
             }
 
             else -> {
@@ -156,7 +161,7 @@ class ScoreboardsConfig(
         val renderEveryValue = get("renderEvery")
         val renderEvery = if (renderEveryValue is Int && renderEveryValue > 0) renderEveryValue else defaultRenderEvery
 
-        return if (!text.isBlank()) {
+        return if (text.isNotEmpty()) {
             StaticLine(text, renderEvery, textEffects, conditions)
         } else BlankLine(conditions)
     }
@@ -167,7 +172,10 @@ class ScoreboardsConfig(
 
         val textFrames = getList("frames") ?: run {
             if (isString("frames")) {
-                return StaticLine(getString("frames"), defaultRenderEvery, textEffects, conditions)
+                val text = getString("frames")
+                return if (text.isEmpty()) BlankLine(conditions) else StaticLine(
+                    text, defaultRenderEvery, textEffects, conditions
+                )
             }
             plugin.logger.warning("Missing 'frames' value for '${this.currentPath}'.")
             return BlankLine(conditions)

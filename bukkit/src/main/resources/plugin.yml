@@ -22,11 +22,18 @@ permissions:
   simplescore.cmd.*:
     description: Grants access to all SimpleScore commands
     children:
+      simplescore.cmd.help: true
       simplescore.cmd.force: true
+      simplescore.cmd.force.other: true
       simplescore.cmd.info: true
+      simplescore.cmd.info.other: true
       simplescore.cmd.reload: true
       simplescore.cmd.toggle: true
+      simplescore.cmd.toggle.other: true
       simplescore.cmd.version: true
+  simplescore.cmd.help:
+    description: Grants access to the help command
+    default: true
   simplescore.cmd.force:
     description: Grants access to the force command
   simplescore.cmd.force.other:

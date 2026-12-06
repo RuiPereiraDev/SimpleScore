@@ -43,7 +43,7 @@ class TeamsProtocolHandler : ProtocolHandler() {
             val objectiveName = getObjectiveName(player)
             writePacket(WrappedUpdateObjective(objectiveName, Mode.REMOVE))
 
-            playerObjective.scores.forEach { (identifier, _) ->
+            playerObjective.scores.forEach { [identifier, _] ->
                 writePacket(WrappedUpdateTeam(identifierToName(identifier), TeamMode.REMOVE))
             }
         }
@@ -61,14 +61,14 @@ class TeamsProtocolHandler : ProtocolHandler() {
             }
 
             val objectiveScores = mutableMapOf<String, ObjectiveScore>()
-            scores.forEach { (identifier, newScore) ->
+            scores.forEach { [identifier, newScore] ->
                 val scoreName = identifierToName(identifier)
-                val (_, text, value, _) = newScore
+                val [_, text, value, _] = newScore
 
                 val currentScore = playerObjective.scores[identifier]
                 if (currentScore != null) {
                     if (currentScore.text != text) {
-                        val (prefix, suffix) = parseLine(text)
+                        val [prefix, suffix] = parseLine(text)
                         writePacket(WrappedUpdateTeam(scoreName, TeamMode.UPDATE, emptyComponent, prefix, suffix))
                     }
 
@@ -80,7 +80,7 @@ class TeamsProtocolHandler : ProtocolHandler() {
                     return@forEach
                 }
 
-                val (prefix, suffix) = parseLine(text)
+                val [prefix, suffix] = parseLine(text)
                 writePackets(
                     WrappedUpdateTeam(
                         scoreName, TeamMode.CREATE, emptyComponent, prefix, suffix, listOf(scoreName)
@@ -91,7 +91,7 @@ class TeamsProtocolHandler : ProtocolHandler() {
                 objectiveScores[identifier] = newScore
             }
 
-            playerObjective.scores.forEach { (identifier, _) ->
+            playerObjective.scores.forEach { [identifier, _] ->
                 if (scores.containsKey(identifier)) return@forEach
 
                 val scoreName = identifierToName(identifier)
@@ -110,7 +110,7 @@ class TeamsProtocolHandler : ProtocolHandler() {
     private fun parseLine(line: String): Pair<WrappedChatComponent, WrappedChatComponent> {
         if (line.isEmpty()) return emptyComponent to emptyComponent
 
-        val (prefix, suffix) = splitScoreLine(line)
+        val [prefix, suffix] = splitScoreLine(line)
         return fromString(prefix) to fromString(suffix)
     }
 }

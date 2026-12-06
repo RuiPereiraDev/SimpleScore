@@ -10,7 +10,7 @@ class PapiExpansion(private val plugin: BukkitPlugin) : PlaceholderExpansion() {
     }
 
     override fun getAuthor(): String {
-        return plugin.description.authors[0]
+        return plugin.description.authors.joinToString(", ")
     }
 
     override fun getVersion(): String {

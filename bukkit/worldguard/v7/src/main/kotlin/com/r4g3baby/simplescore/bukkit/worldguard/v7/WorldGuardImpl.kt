@@ -19,7 +19,7 @@ class WorldGuardImpl : IWorldGuard {
     init {
         val registry = worldGuard.flagRegistry
         try {
-            val flag = SetFlag<String>("scoreboard", StringFlag("scoreboard"))
+            val flag = SetFlag("scoreboard", StringFlag("scoreboard"))
             registry.register(flag)
             scoreboardFlag = flag
         } catch (_: FlagConflictException) {

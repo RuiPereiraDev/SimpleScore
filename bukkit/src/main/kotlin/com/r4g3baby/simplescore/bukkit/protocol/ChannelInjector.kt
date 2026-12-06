@@ -56,6 +56,10 @@ class ChannelInjector {
             return channel
         }
 
+        fun clearChannels() {
+            channelLookup.clear()
+        }
+
         fun Channel.writePacket(packet: WrappedPacket) = writePackets(packet)
         fun Channel.writePackets(vararg packets: WrappedPacket) {
             for (packet in packets) {

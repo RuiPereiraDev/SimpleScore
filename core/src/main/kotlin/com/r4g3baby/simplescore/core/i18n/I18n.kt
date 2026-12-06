@@ -12,8 +12,11 @@ import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 class I18n<V : Any>(private val platform: Platform<V>) : I18n {
-    private lateinit var defaultBundle: ResourceBundle
-    private lateinit var customBundle: ResourceBundle
+    @Volatile
+    private var defaultBundle: ResourceBundle = NullBundle
+
+    @Volatile
+    private var customBundle: ResourceBundle = NullBundle
 
     // ConcurrentHashMap: trans() is called from both platform threads and async tasks
     private val messageFormatCache = ConcurrentHashMap<String, MessageFormat>()
@@ -40,9 +43,10 @@ class I18n<V : Any>(private val platform: Platform<V>) : I18n {
         )
 
         if (args.isEmpty()) return translation
-        return messageFormatCache.computeIfAbsent(translation) {
+        val format = messageFormatCache.computeIfAbsent(translation) {
             MessageFormat(translation)
-        }.format(args)
+        }
+        return synchronized(format) { format.format(args) }
     }
 
     fun loadTranslations(language: String) {
@@ -67,6 +71,8 @@ class I18n<V : Any>(private val platform: Platform<V>) : I18n {
         } catch (_: MissingResourceException) {
             NullBundle
         }
+
+        messageFormatCache.clear()
     }
 
     private class PluginResClassLoader<V : Any>(platform: Platform<V>) : ClassLoader(platform.javaClass.classLoader) {
@@ -74,7 +80,7 @@ class I18n<V : Any>(private val platform: Platform<V>) : I18n {
 
         override fun getResource(name: String): URL? {
             val file = File(dataFolder, name)
-            if (file.exists()) {
+            if (file.isFile) {
                 try {
                     return file.toURI().toURL()
                 } catch (_: MalformedURLException) {
@@ -85,7 +91,7 @@ class I18n<V : Any>(private val platform: Platform<V>) : I18n {
 
         override fun getResourceAsStream(name: String): InputStream? {
             val file = File(dataFolder, name)
-            if (file.exists()) {
+            if (file.isFile) {
                 return file.inputStream()
             }
             return null
@@ -93,6 +99,8 @@ class I18n<V : Any>(private val platform: Platform<V>) : I18n {
     }
 
     private object UTF8PropertiesControl : ResourceBundle.Control() {
+        override fun getFormats(baseName: String?): List<String> = FORMAT_PROPERTIES
+
         override fun newBundle(
             baseName: String?, locale: Locale?, format: String?, loader: ClassLoader?, reload: Boolean
         ): ResourceBundle? {
