@@ -8,9 +8,9 @@ class FillEffect(private val length: Int) : TextEffect {
         val padding = length - stripColorCodes(text).length
         if (padding <= 0) return text
         val sb = StringBuilder(text.length + padding)
-        for (i in 1..(padding / 2)) sb.append(" ")
+        for (_ in 1..(padding / 2)) sb.append(" ")
         sb.append(text)
-        for (i in 1..(padding / 2)) sb.append(" ")
+        for (_ in 1..(padding / 2)) sb.append(" ")
         return sb.toString()
     }
 }

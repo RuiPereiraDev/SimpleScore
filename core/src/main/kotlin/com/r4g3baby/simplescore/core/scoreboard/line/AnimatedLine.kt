@@ -11,9 +11,12 @@ class AnimatedLine<V : Any>(
 ) : ScoreboardLine<V>() {
     class Frame(
         val text: String,
-        val visibleFor: Int = DEFAULT_VISIBLE_TICKS,
-        val renderEvery: Int = DEFAULT_RENDER_TICKS
+        visibleFor: Int = DEFAULT_VISIBLE_TICKS,
+        renderEvery: Int = DEFAULT_RENDER_TICKS
     ) {
+        val visibleFor: Int = visibleFor.coerceAtLeast(1)
+        val renderEvery: Int = renderEvery.coerceAtLeast(1)
+
         override fun toString(): String {
             return "Frame(text=$text, visibleFor=$visibleFor, renderEvery=$renderEvery)"
         }
@@ -40,9 +43,7 @@ class AnimatedLine<V : Any>(
         if (currentTick == 1) return true
         val frame = frames[currentIndex]
 
-        // Will render at the start of the next frame instead
-        if (frame.visibleFor == currentTick && frame.renderEvery == currentTick) return false
-        return (currentTick % frame.renderEvery) == 0
+        return ((currentTick - 1) % frame.renderEvery) == 0
     }
 
     override fun currentText(viewer: V, varReplacer: VarReplacer<V>): String {

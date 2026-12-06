@@ -52,8 +52,8 @@ class ModernProtocolHandler : ProtocolHandler() {
             }
 
             val objectiveScores = mutableMapOf<String, ObjectiveScore>()
-            scores.forEach { (identifier, newScore) ->
-                val (_, text, value, hideNumber) = newScore
+            scores.forEach { [identifier, newScore] ->
+                val [_, text, value, hideNumber] = newScore
 
                 val currentScore = playerObjective.scores[identifier]
                 if (currentScore == newScore) {
@@ -70,7 +70,7 @@ class ModernProtocolHandler : ProtocolHandler() {
                 objectiveScores[identifier] = newScore
             }
 
-            playerObjective.scores.forEach { (identifier, _) ->
+            playerObjective.scores.forEach { [identifier, _] ->
                 if (scores.containsKey(identifier)) return@forEach
                 writePacket(WrappedResetScore(identifier, objectiveName))
             }

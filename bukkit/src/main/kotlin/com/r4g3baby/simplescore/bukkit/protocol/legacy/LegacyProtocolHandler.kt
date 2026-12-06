@@ -41,7 +41,7 @@ open class LegacyProtocolHandler : ProtocolHandler() {
             val objectiveName = getObjectiveName(player)
             writePacket(WrappedUpdateObjective(objectiveName, Mode.REMOVE))
 
-            playerObjective.scores.forEach { (identifier, _) ->
+            playerObjective.scores.forEach { [identifier, _] ->
                 writePacket(WrappedUpdateTeam(identifierToName(identifier), TeamMode.REMOVE))
             }
         }
@@ -60,14 +60,14 @@ open class LegacyProtocolHandler : ProtocolHandler() {
             }
 
             val objectiveScores = mutableMapOf<String, ObjectiveScore>()
-            scores.forEach { (identifier, newScore) ->
+            scores.forEach { [identifier, newScore] ->
                 val scoreName = identifierToName(identifier)
-                val (_, text, score, _) = newScore
+                val [_, text, score, _] = newScore
 
                 val currentScore = playerObjective.scores[identifier]
                 if (currentScore != null) {
                     if (currentScore.text != text) {
-                        val (prefix, suffix) = splitScoreLine(text, true)
+                        val [prefix, suffix] = splitScoreLine(text, true)
                         writePacket(WrappedUpdateTeam(scoreName, TeamMode.UPDATE, "", prefix, suffix))
                     }
 
@@ -79,7 +79,7 @@ open class LegacyProtocolHandler : ProtocolHandler() {
                     return@forEach
                 }
 
-                val (prefix, suffix) = splitScoreLine(text, true)
+                val [prefix, suffix] = splitScoreLine(text, true)
 
                 writePackets(
                     WrappedUpdateTeam(scoreName, TeamMode.CREATE, "", prefix, suffix, listOf(scoreName)),
@@ -89,7 +89,7 @@ open class LegacyProtocolHandler : ProtocolHandler() {
                 objectiveScores[identifier] = newScore
             }
 
-            playerObjective.scores.forEach { (identifier, _) ->
+            playerObjective.scores.forEach { [identifier, _] ->
                 if (scores.containsKey(identifier)) return@forEach
 
                 val scoreName = identifierToName(identifier)

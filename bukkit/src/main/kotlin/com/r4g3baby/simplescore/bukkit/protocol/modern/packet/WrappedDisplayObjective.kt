@@ -18,7 +18,7 @@ data class WrappedDisplayObjective(
         private val displaySlotField: Reflection.FieldAccessor
         private val displaySlotFieldEnums: Array<out Any>
 
-        private val afterTrailsAndTailsUpdate3 = ServerVersion.atOrAbove(ServerVersion("1.20.3"))
+        private val usesDisplaySlotEnum = Reflection.classExists("net.minecraft.world.scores.DisplaySlot")
 
         init {
             try {
@@ -31,7 +31,7 @@ data class WrappedDisplayObjective(
 
                 objectiveNameField = Reflection.getField(packetPlayOutScoreboardDisplayObjective, String::class.java)
 
-                if (afterTrailsAndTailsUpdate3) {
+                if (usesDisplaySlotEnum) {
                     val displaySlot = Reflection.getClass("net.minecraft.world.scores.DisplaySlot")
 
                     displaySlotField = Reflection.getField(packetPlayOutScoreboardDisplayObjective, displaySlot)
@@ -53,7 +53,7 @@ data class WrappedDisplayObjective(
     init {
         objectiveNameField.set(handle, objectiveName)
 
-        if (afterTrailsAndTailsUpdate3) {
+        if (usesDisplaySlotEnum) {
             displaySlotField.set(handle, displaySlotFieldEnums[position.id])
         } else displaySlotField.set(handle, position.id)
     }

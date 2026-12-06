@@ -18,6 +18,7 @@ public interface Manager<V : Any> {
      * Provides static access to register and retrieve the active [Manager] singleton.
      */
     public companion object {
+        @Volatile
         private var instance: Manager<*>? = null
 
         /**

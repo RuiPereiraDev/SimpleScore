@@ -8,6 +8,7 @@ import com.r4g3baby.simplescore.bukkit.config.MainConfig
 import com.r4g3baby.simplescore.bukkit.hooks.PapiExpansion
 import com.r4g3baby.simplescore.bukkit.listener.LuckPermsListener
 import com.r4g3baby.simplescore.bukkit.listener.PlayerListener
+import com.r4g3baby.simplescore.bukkit.protocol.ChannelInjector
 import com.r4g3baby.simplescore.bukkit.protocol.legacy.LegacyProtocolHandler
 import com.r4g3baby.simplescore.bukkit.protocol.modern.ModernProtocolHandler
 import com.r4g3baby.simplescore.bukkit.protocol.modern.TeamsProtocolHandler
@@ -34,18 +35,25 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
         else -> ModernProtocolHandler()
     }
 
+    private var luckPermsListener: LuckPermsListener? = null
+    private var papiExpansion: PapiExpansion? = null
+
     override fun onEnable() {
         super.onEnable()
 
         plugin.getCommand(plugin.name)?.executor = MainCmd(plugin)
         plugin.server.pluginManager.registerEvents(PlayerListener(this), plugin)
 
-        if (plugin.server.pluginManager.getPlugin("LuckPerms") != null) {
-            LuckPermsListener(plugin)
+        if (plugin.server.pluginManager.isPluginEnabled("LuckPerms")) {
+            try {
+                luckPermsListener = LuckPermsListener(plugin)
+            } catch (ex: IllegalStateException) {
+                plugin.logger.warning("Failed to hook into LuckPerms: ${ex.message}")
+            }
         }
 
         if (varReplacer.usePlaceholderAPI) {
-            PapiExpansion(plugin).register()
+            papiExpansion = PapiExpansion(plugin).also { it.register() }
         }
 
         if (config.scoreboardTaskAsync) plugin.scheduler.runTaskTimerAsync(
@@ -56,11 +64,18 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
     }
 
     override fun onDisable() {
+        luckPermsListener?.close()
+        luckPermsListener = null
+
+        papiExpansion?.unregister()
+        papiExpansion = null
+
         HandlerList.unregisterAll(plugin)
 
-        plugin.server.onlinePlayers.forEach { player ->
-            removeViewer(player.uniqueId)
-        }
+        viewersMap.keys.toList().forEach(::removeViewer)
+        viewersMap.clear()
+
+        ChannelInjector.clearChannels()
 
         super.onDisable()
     }
@@ -84,7 +99,9 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
 
             viewer.getScoreboard(plugin.provider)?.let { forcedScoreboard ->
                 val scoreboard = getScoreboard(forcedScoreboard.name)
-                viewer.setScoreboard(scoreboard, plugin.provider, Priority.Highest)
+                if (scoreboard != null) {
+                    viewer.setScoreboard(scoreboard, plugin.provider, Priority.Highest)
+                } else viewer.removeScoreboard(plugin.provider)
             }
 
             updateViewerWorldScoreboard(viewer, player.world)
@@ -96,18 +113,22 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
     private val viewersMap: MutableMap<UUID, Viewer> = ConcurrentHashMap()
 
     override val scoreboards: List<Scoreboard<Player>>
-        get() = config.scoreboards.values + scoreboardsMap.values
+        get() = (scoreboardsMap + config.scoreboards).values.toList()
 
     override fun getScoreboard(name: String): Scoreboard<Player>? {
         return config.scoreboards[name] ?: scoreboardsMap[name]
     }
 
     override fun addScoreboard(scoreboard: Scoreboard<Player>): Scoreboard<Player>? {
-        return scoreboardsMap.put(scoreboard.name, scoreboard)
+        return scoreboardsMap.put(scoreboard.name, scoreboard).also {
+            worldScoreboardsCache.clear()
+        }
     }
 
     override fun removeScoreboard(scoreboard: Scoreboard<Player>): Scoreboard<Player>? {
-        return scoreboardsMap.remove(scoreboard.name)
+        return scoreboardsMap.remove(scoreboard.name).also {
+            if (it != null) worldScoreboardsCache.clear()
+        }
     }
 
     override val viewers: List<Viewer>

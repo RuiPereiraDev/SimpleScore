@@ -5,8 +5,10 @@ import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-abstract class SubCmd(plugin: BukkitPlugin, val name: String) {
-    val description = plugin.i18n.t("cmd.$name.description", prefixed = false)
+abstract class SubCmd(private val plugin: BukkitPlugin, val name: String) {
+    val description: String
+        get() = plugin.i18n.t("cmd.$name.description", prefixed = false)
+
     val permission = "simplescore.cmd.$name"
 
     abstract fun run(sender: CommandSender, args: Array<out String>)

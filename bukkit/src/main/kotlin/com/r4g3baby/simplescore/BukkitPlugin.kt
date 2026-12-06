@@ -56,6 +56,8 @@ class BukkitPlugin : JavaPlugin(), Platform<Player> {
     }
 
     override fun onDisable() {
+        server.servicesManager.unregisterAll(this)
+
         if (this::scheduler.isInitialized) {
             scheduler.cancelTasks()
         }

@@ -20,6 +20,8 @@ class ConditionsConfig(
     }
 
     override fun loadVariables(config: YamlConfiguration) {
+        conditions.clear()
+
         config.getKeys(false).forEach { name ->
             val section = config.getConfigurationSection(name) ?: return@forEach
 

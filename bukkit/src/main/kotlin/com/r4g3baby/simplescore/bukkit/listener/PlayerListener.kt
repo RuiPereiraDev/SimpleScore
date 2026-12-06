@@ -33,21 +33,36 @@ class PlayerListener(private val manager: BukkitManager) : Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = false)
     fun onPlayerMove(e: PlayerMoveEvent) {
-        if (e.from.blockX == e.to.blockX && e.from.blockY == e.to.blockY && e.from.blockZ == e.to.blockZ) return
+        val from = e.from ?: return
+        val to = e.to ?: return
+
+        if (from.blockX == to.blockX && from.blockY == to.blockY && from.blockZ == to.blockZ) return
 
         manager.getViewer(e.player.uniqueId)?.let { viewer ->
-            manager.updateViewerWorldScoreboard(viewer, e.to.world)
-            manager.updateViewerRegionScoreboard(viewer, e.to)
+            manager.updateViewerWorldScoreboard(viewer, to.world)
+            manager.updateViewerRegionScoreboard(viewer, to)
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onPlayerTeleport(e: PlayerTeleportEvent) {
+        val to = e.to ?: return
+
         manager.getViewer(e.player.uniqueId)?.let { viewer ->
-            if (e.from.world != e.to.world) {
-                manager.updateViewerWorldScoreboard(viewer, e.to.world)
+            if (e.from?.world != to.world) {
+                manager.updateViewerWorldScoreboard(viewer, to.world)
             }
-            manager.updateViewerRegionScoreboard(viewer, e.to)
+            manager.updateViewerRegionScoreboard(viewer, to)
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    fun onPlayerRespawn(e: PlayerRespawnEvent) {
+        val respawnLocation = e.respawnLocation ?: return
+
+        manager.getViewer(e.player.uniqueId)?.let { viewer ->
+            manager.updateViewerWorldScoreboard(viewer, respawnLocation.world)
+            manager.updateViewerRegionScoreboard(viewer, respawnLocation)
         }
     }
 }

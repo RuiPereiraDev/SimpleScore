@@ -13,6 +13,11 @@ class Force(private val plugin: BukkitPlugin) : SubCmd(plugin, "force") {
     override fun run(sender: CommandSender, args: Array<out String>) {
         if (sender is Player) {
             if (args.isNotEmpty()) {
+                if (args.size > 1) {
+                    if (sender.hasPermission(otherPermission)) return targetOther(sender, args)
+                    return sender.sendMessage(plugin.i18n.t("cmd.force.usage.player"))
+                }
+
                 val viewer = plugin.manager.getOrCreateViewer(sender)
                 if (args[0].equals("none", true)) {
                     viewer.removeScoreboard(plugin.provider)
@@ -22,8 +27,6 @@ class Force(private val plugin: BukkitPlugin) : SubCmd(plugin, "force") {
                     if (scoreboard != null) {
                         viewer.setScoreboard(scoreboard, plugin.provider, Priority.Highest)
                         sender.sendMessage(plugin.i18n.t("cmd.force.changed", scoreboard.name))
-                    } else if (sender.hasPermission(otherPermission)) {
-                        targetOther(sender, args)
                     } else sender.sendMessage(plugin.i18n.t("cmd.force.notFound", args[0]))
                 }
             } else {

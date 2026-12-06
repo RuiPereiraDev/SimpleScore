@@ -40,7 +40,7 @@ object Reflection {
 
     fun classExists(className: String): Boolean {
         try {
-            Class.forName(className)
+            Class.forName(className, false, Reflection::class.java.classLoader)
             return true
         } catch (_: ClassNotFoundException) {
             return false

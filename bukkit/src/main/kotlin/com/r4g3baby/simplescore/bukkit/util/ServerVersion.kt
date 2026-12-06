@@ -26,6 +26,9 @@ data class ServerVersion(
         val theWildUpdate = ServerVersion("1.19")
         val trailsAndTailsUpdate = ServerVersion("1.20")
         val trickyTrialsUpdate = ServerVersion("1.21")
+        val tinyTakeoverUpdate = ServerVersion("26.1")
+        val chaosCubedUpdate = ServerVersion("26.2")
+        val wildernessBoundUpdate = ServerVersion("26.3")
 
         private val versionPattern = Pattern.compile(".*\\(.*MC.\\s*([a-zA-Z0-9\\-.]+).*")
 
@@ -38,7 +41,8 @@ data class ServerVersion(
         }
 
         operator fun invoke(version: String): ServerVersion {
-            val elements = version.split(".")
+            val cleanVersion = version.substringBefore('-').trim()
+            val elements = cleanVersion.split(".")
             check(elements.isNotEmpty()) { "Cannot parse version '$version'" }
 
             val numbers = IntArray(3)

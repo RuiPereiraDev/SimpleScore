@@ -6,10 +6,12 @@ import com.r4g3baby.simplescore.api.scoreboard.effect.TextEffect
 
 class StaticLine<V : Any>(
     val text: String,
-    val renderEvery: Int = DEFAULT_RENDER_TICKS,
+    renderEvery: Int = DEFAULT_RENDER_TICKS,
     override val textEffects: List<TextEffect> = emptyList(),
     override val conditions: List<Condition<V>> = emptyList()
 ) : ScoreboardLine<V>() {
+    val renderEvery: Int = renderEvery.coerceAtLeast(1)
+
     private var currentTick = 1
 
     override fun tick() {
