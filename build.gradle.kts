@@ -1,8 +1,8 @@
 import io.papermc.hangarpublishplugin.model.Platforms
-import java.time.Year
 import org.jetbrains.dokka.gradle.DokkaExtension
 import org.jetbrains.dokka.gradle.engine.plugins.DokkaHtmlPluginParameters
 import org.jetbrains.dokka.gradle.tasks.DokkaGenerateTask
+import java.time.Year
 
 plugins {
     id("maven-publish")
