@@ -1,9 +1,14 @@
 import io.papermc.hangarpublishplugin.model.Platforms
+import java.time.Year
+import org.jetbrains.dokka.gradle.DokkaExtension
+import org.jetbrains.dokka.gradle.engine.plugins.DokkaHtmlPluginParameters
+import org.jetbrains.dokka.gradle.tasks.DokkaGenerateTask
 
 plugins {
     id("maven-publish")
     alias(libs.plugins.kotlin)
     alias(libs.plugins.dokka)
+    alias(libs.plugins.dokkaJavadoc) apply false
     alias(libs.plugins.shadow)
     alias(libs.plugins.hangar)
     alias(libs.plugins.minotaur)
@@ -12,12 +17,22 @@ plugins {
 group = "com.r4g3baby.simplescore"
 version = "4.4.1-dev"
 
+val githubUser = property("github.user") as String
+val githubRepo = property("github.repo") as String
+val githubUrl = "https://github.com/$githubUser/$githubRepo"
+val gitRef = if (version.toString().endsWith("-dev")) "main" else "v$version"
+
 dependencies {
     api(project("bukkit"))
 
     dokka(project(":api"))
     dokka(project(":core"))
-    dokka(project(":bukkit"))
+}
+
+dokka {
+    dokkaPublications.html {
+        includes.from("Module.md")
+    }
 }
 
 subprojects {
@@ -27,12 +42,44 @@ subprojects {
     apply(plugin = "maven-publish")
     apply(plugin = "org.jetbrains.kotlin.jvm")
 
+    val moduleArtifactId = "${rootProject.name}-${path.replace(":", "-").drop(1)}".lowercase()
+
     publishing {
         publications {
             create<MavenPublication>("mavenJava") {
-                artifactId = "${rootProject.name}-${path.replace(":", "-").drop(1)}".lowercase()
+                artifactId = moduleArtifactId
 
                 from(components["java"])
+            }
+        }
+    }
+
+    plugins.withId("org.jetbrains.dokka") {
+        extensions.configure<DokkaExtension> {
+            moduleName = moduleArtifactId
+
+            dokkaSourceSets.configureEach {
+                val projectPath = projectDir.relativeTo(rootDir).invariantSeparatorsPath
+                sourceLink {
+                    localDirectory = layout.projectDirectory.dir("src/main/kotlin")
+                    remoteUrl("$githubUrl/blob/$gitRef/$projectPath/src/main/kotlin")
+                    remoteLineSuffix = "#L"
+                }
+            }
+        }
+    }
+
+    plugins.withId("org.jetbrains.dokka-javadoc") {
+        val javadocJar = tasks.register<Jar>("javadocJar") {
+            group = JavaBasePlugin.DOCUMENTATION_GROUP
+            description = "Assembles a jar archive containing the Dokka Javadoc."
+            archiveClassifier = "javadoc"
+            from(tasks.named<DokkaGenerateTask>("dokkaGeneratePublicationJavadoc").flatMap { it.outputDirectory })
+        }
+
+        publishing {
+            publications.named<MavenPublication>("mavenJava") {
+                artifact(javadocJar)
             }
         }
     }
@@ -45,6 +92,20 @@ allprojects {
 
     kotlin {
         jvmToolchain(8)
+    }
+
+    plugins.withId("org.jetbrains.dokka") {
+        extensions.configure<DokkaExtension> {
+            dokkaPublications.configureEach {
+                failOnWarning = true
+            }
+
+            pluginsConfiguration.named<DokkaHtmlPluginParameters>("html") {
+                footerMessage = "© 2018-${Year.now().value} Rui Pereira"
+                homepageLink = githubUrl
+                separateInheritedMembers = true
+            }
+        }
     }
 }
 

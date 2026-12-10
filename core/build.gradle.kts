@@ -47,3 +47,14 @@ kotlin {
         kotlin.srcDir(generateProjectInfo.get().outputs)
     }
 }
+
+dokka {
+    dokkaSourceSets.configureEach {
+        includes.from("Module.md")
+
+        perPackageOption {
+            matchingRegex = "com\\.r4g3baby\\.simplescore\\.core\\.util(\\..*)?"
+            suppress = true
+        }
+    }
+}

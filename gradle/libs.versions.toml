@@ -1,7 +1,7 @@
 [versions]
 # Plugins
 kotlin = "2.5.0"
-dokka = "2.3.0"
+dokka = "2.3.1"
 shadow = "9.6.1"
 hangar = "0.1.4"
 minotaur = "2.10.0"
@@ -21,6 +21,7 @@ objenesis = "3.6"
 [plugins]
 kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
+dokkaJavadoc = { id = "org.jetbrains.dokka-javadoc", version.ref = "dokka" }
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
 hangar = { id = "io.papermc.hangar-publish-plugin", version.ref = "hangar" }
 minotaur = { id = "com.modrinth.minotaur", version.ref = "minotaur" }
