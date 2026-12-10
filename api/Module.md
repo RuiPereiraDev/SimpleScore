@@ -1,4 +1,4 @@
-# Module api
+# Module simplescore-api
 
 Platform-agnostic public API for SimpleScore.
 

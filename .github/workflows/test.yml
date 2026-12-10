@@ -25,3 +25,6 @@ jobs:
 
       - name: Test with Gradle Wrapper
         run: ./gradlew test
+
+      - name: Verify Dokka Docs with Gradle Wrapper
+        run: ./gradlew :dokkaGenerate :api:javadocJar
