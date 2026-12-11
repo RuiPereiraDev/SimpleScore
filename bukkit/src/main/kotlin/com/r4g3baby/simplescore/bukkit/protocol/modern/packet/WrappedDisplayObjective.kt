@@ -2,17 +2,14 @@ package com.r4g3baby.simplescore.bukkit.protocol.modern.packet
 
 import com.r4g3baby.simplescore.bukkit.protocol.WrappedPacket
 import com.r4g3baby.simplescore.bukkit.util.NMS
-import com.r4g3baby.simplescore.bukkit.util.ServerVersion
-import com.r4g3baby.simplescore.bukkit.util.getInstantiatorOf
 import com.r4g3baby.simplescore.core.util.Reflection
-import org.objenesis.instantiator.ObjectInstantiator
 
 data class WrappedDisplayObjective(
     val objectiveName: String,
     val position: Position
-) : WrappedPacket(packetInstantiator.newInstance()) {
+) : WrappedPacket(Reflection.allocateInstance(packetPlayOutScoreboardDisplayObjective)) {
     private companion object {
-        private val packetInstantiator: ObjectInstantiator<out Any>
+        private val packetPlayOutScoreboardDisplayObjective: Class<*>
 
         private val objectiveNameField: Reflection.FieldAccessor
         private val displaySlotField: Reflection.FieldAccessor
@@ -22,12 +19,11 @@ data class WrappedDisplayObjective(
 
         init {
             try {
-                val packetPlayOutScoreboardDisplayObjective = Reflection.findClass(
+                packetPlayOutScoreboardDisplayObjective = Reflection.findClass(
                     "net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket",
                     "net.minecraft.network.protocol.game.PacketPlayOutScoreboardDisplayObjective",
                     "${NMS}.PacketPlayOutScoreboardDisplayObjective"
                 )
-                packetInstantiator = getInstantiatorOf(packetPlayOutScoreboardDisplayObjective)
 
                 objectiveNameField = Reflection.getField(packetPlayOutScoreboardDisplayObjective, String::class.java)
 

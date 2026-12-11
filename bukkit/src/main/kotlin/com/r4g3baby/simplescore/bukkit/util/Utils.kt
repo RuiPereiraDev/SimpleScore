@@ -5,17 +5,10 @@ import com.r4g3baby.simplescore.core.util.Reflection
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
-import org.objenesis.ObjenesisStd
-import org.objenesis.instantiator.ObjectInstantiator
 import java.util.function.Function
 
 val OBC: String = Bukkit.getServer().javaClass.getPackage().name
 val NMS: String = OBC.replace("org.bukkit.craftbukkit", "net.minecraft.server")
-
-private val objenesis = ObjenesisStd(true)
-fun <T> getInstantiatorOf(clazz: Class<T>): ObjectInstantiator<T> {
-    return objenesis.getInstantiatorOf<T>(clazz)
-}
 
 fun String.lazyReplace(oldValue: String, newValueFunc: () -> String): String {
     if (oldValue.isEmpty()) return this

@@ -120,7 +120,6 @@ tasks {
         }
 
         val libs = "${project.group}.lib"
-        relocate("org.objenesis", "$libs.objenesis")
         relocate("net.swiftzer.semver", "$libs.semver")
         relocate("org.bstats", "$libs.bstats")
 

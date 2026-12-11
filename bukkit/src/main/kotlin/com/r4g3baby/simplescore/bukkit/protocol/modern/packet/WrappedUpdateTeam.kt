@@ -4,9 +4,7 @@ import com.r4g3baby.simplescore.bukkit.protocol.WrappedPacket
 import com.r4g3baby.simplescore.bukkit.protocol.modern.chat.WrappedChatComponent
 import com.r4g3baby.simplescore.bukkit.util.NMS
 import com.r4g3baby.simplescore.bukkit.util.ServerVersion
-import com.r4g3baby.simplescore.bukkit.util.getInstantiatorOf
 import com.r4g3baby.simplescore.core.util.Reflection
-import org.objenesis.instantiator.ObjectInstantiator
 import java.lang.reflect.Modifier
 import java.util.*
 
@@ -17,9 +15,9 @@ data class WrappedUpdateTeam(
     val prefix: WrappedChatComponent? = null,
     val suffix: WrappedChatComponent? = null,
     val players: Collection<String>? = null
-) : WrappedPacket(packetInstantiator.newInstance()) {
+) : WrappedPacket(Reflection.allocateInstance(packetPlayOutScoreboardTeam)) {
     private companion object {
-        private val packetInstantiator: ObjectInstantiator<out Any>
+        private val packetPlayOutScoreboardTeam: Class<*>
 
         private val teamNameField: Reflection.FieldAccessor
         private val modeField: Reflection.FieldAccessor
@@ -38,12 +36,11 @@ data class WrappedUpdateTeam(
 
         init {
             try {
-                val packetPlayOutScoreboardTeam = Reflection.findClass(
+                packetPlayOutScoreboardTeam = Reflection.findClass(
                     "net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket",
                     "net.minecraft.network.protocol.game.PacketPlayOutScoreboardTeam",
                     "${NMS}.PacketPlayOutScoreboardTeam"
                 )
-                packetInstantiator = getInstantiatorOf(packetPlayOutScoreboardTeam)
 
                 teamNameField = Reflection.getField(packetPlayOutScoreboardTeam, String::class.java, 0)
                 modeField = Reflection.getField(packetPlayOutScoreboardTeam, Int::class.java, 0) {
@@ -114,7 +111,7 @@ data class WrappedUpdateTeam(
         val suffix: WrappedChatComponent,
     ) {
         private companion object {
-            private val classInstantiator: ObjectInstantiator<out Any>
+            private val teamInfoClass: Class<*>
 
             private val displayNameField: Reflection.FieldAccessor
             private val prefixField: Reflection.FieldAccessor
@@ -128,11 +125,10 @@ data class WrappedUpdateTeam(
 
             init {
                 try {
-                    val teamInfoClass = Reflection.findClass(
+                    teamInfoClass = Reflection.findClass(
                         "net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket",
                         "net.minecraft.network.protocol.game.PacketPlayOutScoreboardTeam"
                     ).declaredClasses[0]
-                    classInstantiator = getInstantiatorOf(teamInfoClass)
 
                     displayNameField = Reflection.getField(teamInfoClass, WrappedChatComponent.clazz, 0)
                     prefixField = Reflection.getField(teamInfoClass, WrappedChatComponent.clazz, 1)
@@ -151,7 +147,7 @@ data class WrappedUpdateTeam(
             }
         }
 
-        val handle: Any = classInstantiator.newInstance()
+        val handle: Any = Reflection.allocateInstance(teamInfoClass)
 
         init {
             displayNameField.set(handle, displayName.handle)

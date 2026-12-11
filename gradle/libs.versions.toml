@@ -16,7 +16,6 @@ worldguardV6 = "6.2"
 worldguardV7 = "7.0.0"
 bStats = "3.2.1"
 semver = "2.1.0"
-objenesis = "3.6"
 
 [plugins]
 kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
@@ -46,4 +45,3 @@ bStatsBukkit = { module = "org.bstats:bstats-bukkit", version.ref = "bStats" }
 
 # Utilities
 semver = { module = "net.swiftzer.semver:semver", version.ref = "semver" }
-objenesis = { module = "org.objenesis:objenesis", version.ref = "objenesis" }

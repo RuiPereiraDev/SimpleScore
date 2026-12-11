@@ -5,9 +5,7 @@ import com.r4g3baby.simplescore.bukkit.protocol.modern.chat.WrappedChatComponent
 import com.r4g3baby.simplescore.bukkit.protocol.modern.chat.numbers.WrappedNumberFormat
 import com.r4g3baby.simplescore.bukkit.util.NMS
 import com.r4g3baby.simplescore.bukkit.util.ServerVersion
-import com.r4g3baby.simplescore.bukkit.util.getInstantiatorOf
 import com.r4g3baby.simplescore.core.util.Reflection
-import org.objenesis.instantiator.ObjectInstantiator
 import java.lang.reflect.Modifier
 import java.util.*
 
@@ -17,9 +15,9 @@ data class WrappedUpdateObjective(
     val type: Type? = null,
     val displayName: WrappedChatComponent? = null,
     val numberFormat: WrappedNumberFormat? = null
-) : WrappedPacket(packetInstantiator.newInstance()) {
+) : WrappedPacket(Reflection.allocateInstance(packetPlayOutScoreboardObjective)) {
     private companion object {
-        private val packetInstantiator: ObjectInstantiator<out Any>
+        private val packetPlayOutScoreboardObjective: Class<*>
 
         private val nameField: Reflection.FieldAccessor
         private val modeField: Reflection.FieldAccessor
@@ -33,12 +31,11 @@ data class WrappedUpdateObjective(
 
         init {
             try {
-                val packetPlayOutScoreboardObjective = Reflection.findClass(
+                packetPlayOutScoreboardObjective = Reflection.findClass(
                     "net.minecraft.network.protocol.game.ClientboundSetObjectivePacket",
                     "net.minecraft.network.protocol.game.PacketPlayOutScoreboardObjective",
                     "${NMS}.PacketPlayOutScoreboardObjective"
                 )
-                packetInstantiator = getInstantiatorOf(packetPlayOutScoreboardObjective)
 
                 val enumScoreboardHealthDisplay = Reflection.findClass(
                     $$"net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType",

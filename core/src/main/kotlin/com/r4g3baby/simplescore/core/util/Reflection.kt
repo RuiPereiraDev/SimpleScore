@@ -11,24 +11,32 @@ import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 
 object Reflection {
-    private val lookup: Lookup = try {
+    private val unsafe: Unsafe? = try {
         // get the unsafe class
         val unsafeClass = Class.forName("sun.misc.Unsafe")
         // get the unsafe instance
         val theUnsafe = unsafeClass.getDeclaredField("theUnsafe")
         theUnsafe.setAccessible(true)
-        val unsafe = theUnsafe.get(null) as Unsafe
-        // get the trusted lookup field
-        val trustedLookup = Lookup::class.java.getDeclaredField("IMPL_LOOKUP")
-        // get access to the base and offset value of it
-        val offset = unsafe.staticFieldOffset(trustedLookup)
-        val baseValue: Any = unsafe.staticFieldBase(trustedLookup)
-        // get the trusted lookup instance
-        unsafe.getObject(baseValue, offset) as Lookup
+        theUnsafe.get(null) as Unsafe
     } catch (throwable: Throwable) {
         throwable.printStackTrace()
-        MethodHandles.lookup()
+        null
     }
+
+    private val lookup: Lookup = unsafe?.let { unsafe ->
+        try {
+            // get the trusted lookup field
+            val trustedLookup = Lookup::class.java.getDeclaredField("IMPL_LOOKUP")
+            // get access to the base and offset value of it
+            val offset = unsafe.staticFieldOffset(trustedLookup)
+            val baseValue: Any = unsafe.staticFieldBase(trustedLookup)
+            // get the trusted lookup instance
+            unsafe.getObject(baseValue, offset) as Lookup
+        } catch (throwable: Throwable) {
+            throwable.printStackTrace()
+            null
+        }
+    } ?: MethodHandles.lookup()
 
     // static fields, converted as "public Object get()" and "public void set(Object value)"
     private val STATIC_FIELD_GETTER = MethodType.methodType(Any::class.java)
@@ -64,6 +72,14 @@ object Reflection {
         }
 
         throw IllegalArgumentException("Unable to find a class from the aliases ${classAliases.contentToString()}")
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    fun <T> allocateInstance(clazz: Class<T>): T & Any {
+        val unsafe = checkNotNull(unsafe) {
+            "Unable to allocate an instance of $clazz because sun.misc.Unsafe is unavailable"
+        }
+        return unsafe.allocateInstance(clazz) as (T & Any)
     }
 
     fun getConstructor(clazz: Class<*>, vararg parameters: Class<*>, filter: (Constructor<*>) -> Boolean = { true }): ConstructorInvoker {

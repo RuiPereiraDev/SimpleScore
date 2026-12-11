@@ -11,7 +11,6 @@ dependencies {
     compileOnly(libs.adventureMiniMessage)
     compileOnly(libs.adventureSerializer)
 
-    implementation(libs.objenesis)
     implementation(libs.bStatsBukkit)
 }
 
