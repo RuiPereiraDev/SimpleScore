@@ -11,8 +11,15 @@ package com.r4g3baby.simplescore.api.scoreboard.data
  */
 public data class Provider(
     val plugin: String,
-    val context: String? = null
+    val context: String?
 ) {
+    /**
+     * Creates a [Provider] for [plugin] with no context (`context = null`).
+     *
+     * @param plugin The name of the plugin that owns this provider.
+     */
+    public constructor(plugin: String) : this(plugin, null)
+
     /**
      * The unique formatted identifier for this provider: `"plugin"` when [context] is `null`, or
      * `"plugin/context"` otherwise.
