@@ -5,9 +5,7 @@ import com.r4g3baby.simplescore.bukkit.protocol.modern.chat.WrappedChatComponent
 import com.r4g3baby.simplescore.bukkit.protocol.modern.chat.numbers.WrappedNumberFormat
 import com.r4g3baby.simplescore.bukkit.util.NMS
 import com.r4g3baby.simplescore.bukkit.util.ServerVersion
-import com.r4g3baby.simplescore.bukkit.util.getInstantiatorOf
 import com.r4g3baby.simplescore.core.util.Reflection
-import org.objenesis.instantiator.ObjectInstantiator
 import java.util.*
 
 data class WrappedUpdateScore(
@@ -17,9 +15,9 @@ data class WrappedUpdateScore(
     val value: Int? = null,
     val displayName: WrappedChatComponent? = null,
     val numberFormat: WrappedNumberFormat? = null
-) : WrappedPacket(packetInstantiator.newInstance()) {
+) : WrappedPacket(Reflection.allocateInstance(packetPlayOutScoreboardScore)) {
     private companion object {
-        private val packetInstantiator: ObjectInstantiator<out Any>
+        private val packetPlayOutScoreboardScore: Class<*>
 
         private val entityNameField: Reflection.FieldAccessor
         private val objectiveNameField: Reflection.FieldAccessor
@@ -34,12 +32,11 @@ data class WrappedUpdateScore(
 
         init {
             try {
-                val packetPlayOutScoreboardScore = Reflection.findClass(
+                packetPlayOutScoreboardScore = Reflection.findClass(
                     "net.minecraft.network.protocol.game.ClientboundSetScorePacket",
                     "net.minecraft.network.protocol.game.PacketPlayOutScoreboardScore",
                     "${NMS}.PacketPlayOutScoreboardScore"
                 )
-                packetInstantiator = getInstantiatorOf(packetPlayOutScoreboardScore)
 
                 entityNameField = Reflection.getField(packetPlayOutScoreboardScore, String::class.java, 0)
                 objectiveNameField = Reflection.getField(packetPlayOutScoreboardScore, String::class.java, 1)
