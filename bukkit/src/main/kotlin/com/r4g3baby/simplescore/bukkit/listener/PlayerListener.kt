@@ -16,12 +16,12 @@ class PlayerListener(private val manager: BukkitManager) : Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     fun onPlayerQuit(e: PlayerQuitEvent) {
-        manager.removeViewer(e.player.uniqueId)
+        manager.removeViewer(e.player)
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onPlayerKick(e: PlayerKickEvent) {
-        manager.removeViewer(e.player.uniqueId)
+        manager.removeViewer(e.player)
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

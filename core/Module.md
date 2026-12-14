@@ -4,7 +4,7 @@ Built-in platform-agnostic implementations for SimpleScore's API contracts.
 
 > **Note:** `simplescore-core` is an internal implementation module without public API stability
 > guarantees. Prefer depending only on `simplescore-api` unless you specifically want to reuse
-> SimpleScore's built-in scoreboard, line, condition, or text effect classes. Because SimpleScore
+> SimpleScore's built-in scoreboard, viewer, line, condition, or text effect classes. Because SimpleScore
 > relocates `kotlin.*` in its shaded plugin JAR, Kotlin callers should pass constructor arguments
 > explicitly rather than relying on Kotlin default parameters.
 
@@ -41,6 +41,12 @@ Built-in visibility condition implementations
 [GreaterThan][com.r4g3baby.simplescore.core.scoreboard.condition.GreaterThan],
 [LessThan][com.r4g3baby.simplescore.core.scoreboard.condition.LessThan], and
 [Negate][com.r4g3baby.simplescore.core.scoreboard.condition.Negate]).
+
+# Package com.r4g3baby.simplescore.core.scoreboard.data
+
+Default per-player viewer state implementation
+([Viewer][com.r4g3baby.simplescore.core.scoreboard.data.Viewer]) managing multi-provider
+scoreboard entries, priority resolution, and hide requests.
 
 # Package com.r4g3baby.simplescore.core.scoreboard.effect
 

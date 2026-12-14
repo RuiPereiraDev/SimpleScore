@@ -1,38 +1,37 @@
-package com.r4g3baby.simplescore.bukkit.scoreboard.data
+package com.r4g3baby.simplescore.core.scoreboard.data
 
 import com.r4g3baby.simplescore.api.scoreboard.Scoreboard
 import com.r4g3baby.simplescore.api.scoreboard.data.Priority
 import com.r4g3baby.simplescore.api.scoreboard.data.Provider
 import com.r4g3baby.simplescore.api.scoreboard.data.Viewer
 import com.r4g3baby.simplescore.api.scoreboard.data.Viewer.ScoreboardEntry
-import org.bukkit.entity.Player
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.atomic.AtomicLong
 
-data class Viewer(
-    override val reference: WeakReference<Player>,
-) : Viewer<Player> {
-    constructor(player: Player) : this(WeakReference(player))
+class Viewer<V : Any>(
+    override val reference: WeakReference<V>
+) : Viewer<V> {
+    constructor(viewer: V) : this(WeakReference(viewer))
 
-    private data class StoredEntry(
-        val entry: ScoreboardEntry<Player>, val order: Long
+    private data class StoredEntry<V : Any>(
+        val entry: ScoreboardEntry<V>, val order: Long
     )
 
-    private class CachedEntry(
-        val version: Long, val entry: ScoreboardEntry<Player>?
+    private class CachedEntry<V : Any>(
+        val version: Long, val entry: ScoreboardEntry<V>?
     )
 
-    private val entries = ConcurrentHashMap<Provider, StoredEntry>()
+    private val entries = ConcurrentHashMap<Provider, StoredEntry<V>>()
     private val hiding = CopyOnWriteArraySet<Provider>()
     private val orderCounter = AtomicLong()
     private val cacheVersion = AtomicLong()
 
     @Volatile
-    private var cachedEntry: CachedEntry? = null
+    private var cachedEntry: CachedEntry<V>? = null
 
-    override val scoreboardEntry: ScoreboardEntry<Player>?
+    override val scoreboardEntry: ScoreboardEntry<V>?
         get() {
             val currentVersion = cacheVersion.get()
             val cached = cachedEntry
@@ -47,7 +46,7 @@ data class Viewer(
             return winning
         }
 
-    override val scoreboard: Scoreboard<Player>?
+    override val scoreboard: Scoreboard<V>?
         get() = scoreboardEntry?.scoreboard
 
     override val hidingProviders: Set<Provider>
@@ -56,18 +55,18 @@ data class Viewer(
     override val isScoreboardHidden: Boolean
         get() = hiding.isNotEmpty()
 
-    override fun setScoreboard(scoreboard: Scoreboard<Player>?, provider: Provider, priority: Priority) {
+    override fun setScoreboard(scoreboard: Scoreboard<V>?, provider: Provider, priority: Priority) {
         entries[provider] = StoredEntry(
             ScoreboardEntry(provider, scoreboard, priority), orderCounter.incrementAndGet()
         )
         invalidateCache()
     }
 
-    override fun getScoreboard(provider: Provider): Scoreboard<Player>? {
+    override fun getScoreboard(provider: Provider): Scoreboard<V>? {
         return entries[provider]?.entry?.scoreboard
     }
 
-    override fun removeScoreboard(provider: Provider): Scoreboard<Player>? {
+    override fun removeScoreboard(provider: Provider): Scoreboard<V>? {
         val removed = entries.remove(provider)
         if (removed != null) invalidateCache()
         return removed?.entry?.scoreboard
@@ -98,5 +97,9 @@ data class Viewer(
 
     private fun invalidateCache() {
         cacheVersion.incrementAndGet()
+    }
+
+    override fun toString(): String {
+        return "Viewer(reference=${reference.get()}, scoreboardEntry=$scoreboardEntry, hidingProviders=$hidingProviders)"
     }
 }
