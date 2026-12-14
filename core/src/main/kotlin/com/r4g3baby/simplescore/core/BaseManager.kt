@@ -2,6 +2,7 @@ package com.r4g3baby.simplescore.core
 
 import com.r4g3baby.simplescore.api.Manager
 import com.r4g3baby.simplescore.api.Platform
+import com.r4g3baby.simplescore.api.scoreboard.Scoreboard
 import com.r4g3baby.simplescore.api.scoreboard.data.Viewer
 import com.r4g3baby.simplescore.core.config.BaseMainConfig
 import com.r4g3baby.simplescore.core.i18n.I18n
@@ -15,6 +16,7 @@ abstract class BaseManager<V : Any, T : Any>(
     abstract override val config: BaseMainConfig<V, T>
     override val i18n = I18n(platform)
 
+    private val scoreboardsMap: MutableMap<String, Scoreboard<V>> = ConcurrentHashMap()
     private val viewersMap: MutableMap<UUID, Viewer<V>> = ConcurrentHashMap()
 
     open fun onLoad() {
@@ -25,11 +27,35 @@ abstract class BaseManager<V : Any, T : Any>(
 
     open fun onDisable() {
         clearViewers()
+        clearScoreboards()
     }
 
     override fun loadConfiguration() {
         config.loadConfig()
         i18n.loadTranslations(config.language)
+
+        // Make sure there are no conflicting scoreboards
+        config.scoreboards.keys.forEach(scoreboardsMap::remove)
+    }
+
+    override val scoreboards: List<Scoreboard<V>>
+        get() = (scoreboardsMap + config.scoreboards).values.toList()
+
+    override fun getScoreboard(name: String): Scoreboard<V>? {
+        return config.scoreboards[name] ?: scoreboardsMap[name]
+    }
+
+    override fun addScoreboard(scoreboard: Scoreboard<V>): Scoreboard<V>? {
+        return scoreboardsMap.put(scoreboard.name, scoreboard)
+    }
+
+    override fun removeScoreboard(scoreboard: Scoreboard<V>): Scoreboard<V>? {
+        return scoreboardsMap.remove(scoreboard.name)
+    }
+
+    protected fun clearScoreboards() {
+        scoreboardsMap.values.toList().forEach(::removeScoreboard)
+        scoreboardsMap.clear()
     }
 
     override val viewers: List<Viewer<V>>
