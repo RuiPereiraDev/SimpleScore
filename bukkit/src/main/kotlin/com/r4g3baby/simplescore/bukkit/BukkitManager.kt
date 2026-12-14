@@ -14,7 +14,7 @@ import com.r4g3baby.simplescore.bukkit.protocol.modern.ModernProtocolHandler
 import com.r4g3baby.simplescore.bukkit.protocol.modern.TeamsProtocolHandler
 import com.r4g3baby.simplescore.bukkit.scoreboard.ScoreboardTask
 import com.r4g3baby.simplescore.bukkit.scoreboard.VarReplacer
-import com.r4g3baby.simplescore.bukkit.scoreboard.data.Viewer
+import com.r4g3baby.simplescore.api.scoreboard.data.Viewer
 import com.r4g3baby.simplescore.bukkit.util.ServerVersion
 import com.r4g3baby.simplescore.bukkit.worldguard.WorldGuardAPI
 import com.r4g3baby.simplescore.core.BaseManager
@@ -72,8 +72,7 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
 
         HandlerList.unregisterAll(plugin)
 
-        viewersMap.keys.toList().forEach(::removeViewer)
-        viewersMap.clear()
+        clearViewers()
 
         ChannelInjector.clearChannels()
 
@@ -110,7 +109,6 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
     }
 
     private val scoreboardsMap: MutableMap<String, Scoreboard<Player>> = ConcurrentHashMap()
-    private val viewersMap: MutableMap<UUID, Viewer> = ConcurrentHashMap()
 
     override val scoreboards: List<Scoreboard<Player>>
         get() = (scoreboardsMap + config.scoreboards).values.toList()
@@ -131,31 +129,22 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
         }
     }
 
-    override val viewers: List<Viewer>
-        get() = viewersMap.values.toList()
-
-    override fun getViewer(uniqueID: UUID): Viewer? {
-        return viewersMap[uniqueID]
+    internal fun getOrCreateViewer(player: Player): Viewer<Player> {
+        return getOrCreateViewer(player.uniqueId, player)
     }
 
-    internal fun getOrCreateViewer(player: Player): Viewer {
-        return viewersMap.computeIfAbsent(player.uniqueId) {
-            Viewer(player).also { _ ->
-                /* todo: fetch viewer information from storage
-                plugin.scheduler.runTaskAsync {}
-                */
-            }
-        }
+    internal fun removeViewer(player: Player): Viewer<Player>? {
+        return removeViewer(player.uniqueId)
     }
 
-    internal fun removeViewer(uniqueID: UUID): Viewer? {
-        return viewersMap.remove(uniqueID)?.also { viewer ->
+    override fun removeViewer(uniqueID: UUID): Viewer<Player>? {
+        return super.removeViewer(uniqueID)?.also { viewer ->
             viewer.reference.get()?.takeIf { it.isOnline }?.let(protocolHandler::removeObjective)
         }
     }
 
     private val worldProvider = plugin.provider.withContext("world")
-    internal fun updateViewerWorldScoreboard(viewer: Viewer, world: World) {
+    internal fun updateViewerWorldScoreboard(viewer: Viewer<Player>, world: World) {
         val player = viewer.reference.get() ?: return
         val scoreboards = getForWorld(world)
         if (scoreboards.isNotEmpty()) {
@@ -165,7 +154,7 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
     }
 
     private val regionProvider = plugin.provider.withContext("region")
-    internal fun updateViewerRegionScoreboard(viewer: Viewer, location: Location) {
+    internal fun updateViewerRegionScoreboard(viewer: Viewer<Player>, location: Location) {
         val player = viewer.reference.get() ?: return
         val scoreboards = WorldGuardAPI.getScoreboardFlag(player, location)
         if (scoreboards.isNotEmpty()) {
