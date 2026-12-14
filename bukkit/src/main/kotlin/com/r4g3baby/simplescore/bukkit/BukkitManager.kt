@@ -73,6 +73,7 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
         HandlerList.unregisterAll(plugin)
 
         clearViewers()
+        worldScoreboardsCache.clear()
 
         ChannelInjector.clearChannels()
 
@@ -88,9 +89,6 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
 
         // Clear world scoreboard cache
         worldScoreboardsCache.clear()
-
-        // Make sure there are no conflicting scoreboards
-        config.scoreboards.keys.forEach(scoreboardsMap::remove)
 
         // Refresh player scoreboards
         plugin.server.onlinePlayers.forEach { player ->
@@ -108,24 +106,15 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
         }
     }
 
-    private val scoreboardsMap: MutableMap<String, Scoreboard<Player>> = ConcurrentHashMap()
-
-    override val scoreboards: List<Scoreboard<Player>>
-        get() = (scoreboardsMap + config.scoreboards).values.toList()
-
-    override fun getScoreboard(name: String): Scoreboard<Player>? {
-        return config.scoreboards[name] ?: scoreboardsMap[name]
-    }
-
     override fun addScoreboard(scoreboard: Scoreboard<Player>): Scoreboard<Player>? {
-        return scoreboardsMap.put(scoreboard.name, scoreboard).also {
+        return super.addScoreboard(scoreboard).also {
             worldScoreboardsCache.clear()
         }
     }
 
     override fun removeScoreboard(scoreboard: Scoreboard<Player>): Scoreboard<Player>? {
-        return scoreboardsMap.remove(scoreboard.name).also {
-            if (it != null) worldScoreboardsCache.clear()
+        return super.removeScoreboard(scoreboard)?.also {
+            worldScoreboardsCache.clear()
         }
     }
 
