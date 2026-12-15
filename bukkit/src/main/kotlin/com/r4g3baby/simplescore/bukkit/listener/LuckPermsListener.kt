@@ -11,10 +11,14 @@ class LuckPermsListener(private val plugin: BukkitPlugin) {
     private val subscription: EventSubscription<UserDataRecalculateEvent> = LuckPermsProvider.get().eventBus.subscribe(
         plugin, UserDataRecalculateEvent::class.java
     ) { event ->
+        if (!plugin.isEnabled) return@subscribe
         plugin.server.getPlayer(event.user.uniqueId)?.let { player ->
-            manager.getViewer(player.uniqueId)?.let { viewer ->
-                manager.updateViewerWorldScoreboard(viewer, player.world)
-                manager.updateViewerRegionScoreboard(viewer, player.location)
+            plugin.scheduler.runEntityTask(player) {
+                if (!player.isOnline) return@runEntityTask
+                manager.getViewer(player.uniqueId)?.let { viewer ->
+                    manager.updateViewerWorldScoreboard(viewer, player.world)
+                    manager.updateViewerRegionScoreboard(viewer, player.location)
+                }
             }
         }
     }
