@@ -21,7 +21,13 @@ class ScoreboardTask(
 
         try {
             manager.scoreboards.forEach { scoreboard ->
-                scoreboard.tick()
+                try {
+                    scoreboard.tick()
+                } catch (ex: Exception) {
+                    manager.platform.getLogger().log(
+                        Level.WARNING, "Failed to tick scoreboard ${scoreboard.name}", ex
+                    )
+                }
             }
 
             manager.viewers.forEach { viewer ->

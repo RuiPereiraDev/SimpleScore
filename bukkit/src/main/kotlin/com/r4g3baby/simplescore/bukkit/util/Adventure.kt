@@ -56,8 +56,8 @@ object Adventure {
     )
 
     private fun vanillaToMini(text: String): String {
-        if (text.length <= 1) return text
-        val result = StringBuilder()
+        if (text.length <= 1 || COLOR_CHAR !in text) return text
+        val result = StringBuilder(text.length)
 
         var i = 0
         while (i < text.length) {
@@ -69,21 +69,22 @@ object Adventure {
 
                 // Hex color detection (§x§F§F§F§F§F§F → <#FFFFFF>)
                 if (nextChar == 'x' && i + 14 <= text.length) {
-                    val hexCode = StringBuilder()
                     var validHex = true
 
-                    for (j in 3..13 step 2) { // Read the 6 hex digits
-                        val char = text[i + j].lowercaseChar()
-                        if (char in '0'..'9' || char in 'a'..'f') {
-                            hexCode.append(text[i + j])
-                        } else {
+                    for (j in 3..13 step 2) { // Validate each §<hex> pair
+                        val hexChar = text[i + j].lowercaseChar()
+                        if (text[i + j - 1] != COLOR_CHAR || (hexChar !in '0'..'9' && hexChar !in 'a'..'f')) {
                             validHex = false
                             break
                         }
                     }
 
                     if (validHex) {
-                        result.append("<#${hexCode}>")
+                        result.append("<#")
+                        for (j in 3..13 step 2) {
+                            result.append(text[i + j])
+                        }
+                        result.append('>')
 
                         i += 14 // Skip over the processed hex code
                         continue
@@ -93,7 +94,7 @@ object Adventure {
                 // Named color code detection (§a → <green>)
                 val tagName = namedToMiniTag[nextChar]
                 if (tagName != null) {
-                    result.append("<$tagName>")
+                    result.append('<').append(tagName).append('>')
 
                     i += 2 // Skip over the processed named code
                     continue

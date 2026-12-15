@@ -6,8 +6,8 @@ private const val HEX_CHARS = "0123456789AaBbCcDdEeFf"
 private const val COLOR_CHARS = "0123456789abcdefklmnor"
 
 fun translateColorCodes(text: String): String {
-    if (text.length <= 1) return text
-    val result = StringBuilder()
+    if (text.length <= 1 || ALT_COLOR_CHAR !in text) return text
+    val result = StringBuilder(text.length)
 
     var i = 0
     while (i < text.length) {
@@ -60,5 +60,6 @@ fun translateColorCodes(text: String): String {
 private val colorRegex = Regex("[§&]x(?:[§&][a-fA-F0-9]){6}|[§&][0-9a-fk-orA-FK-OR]")
 
 fun stripColorCodes(text: String): String {
+    if (COLOR_CHAR !in text && ALT_COLOR_CHAR !in text) return text
     return colorRegex.replace(text, "")
 }

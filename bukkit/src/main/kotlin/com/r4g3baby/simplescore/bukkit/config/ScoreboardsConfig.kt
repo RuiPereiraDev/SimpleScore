@@ -37,10 +37,8 @@ class ScoreboardsConfig(
             val section = config.getConfigurationSection(name) ?: return@forEach
 
             val defaultHideNumber = section.getBoolean("defaultHideNumber", false)
-            // Values below 1 are invalid (renderEvery: 0 would cause a division by zero
-            // in AnimatedLine.shouldRender), so fall back to the defaults.
-            val defaultVisibleFor = section.getInt("defaultVisibleFor", DEFAULT_VISIBLE_TICKS).coerceAtLeast(1)
-            val defaultRenderEvery = section.getInt("defaultRenderEvery", DEFAULT_RENDER_TICKS).coerceAtLeast(1)
+            val defaultVisibleFor = section.getInt("defaultVisibleFor", DEFAULT_VISIBLE_TICKS)
+            val defaultRenderEvery = section.getInt("defaultRenderEvery", DEFAULT_RENDER_TICKS)
 
             val titles = section.parseScoreboardLines("titles", defaultVisibleFor, defaultRenderEvery)
             val scores = section.parseScoreboardScores(defaultHideNumber, defaultVisibleFor, defaultRenderEvery)
@@ -67,8 +65,7 @@ class ScoreboardsConfig(
                         val lines = scoreSec.parseScoreboardLines("lines", defaultVisibleFor, defaultRenderEvery)
                         val conditions = scoreSec.parseConditions()
 
-                        var hideNumber = scoreSec.get("hideNumber")
-                        if (hideNumber !is Boolean) hideNumber = defaultHideNumber
+                        val hideNumber = (scoreSec.get("hideNumber") as? Boolean) ?: defaultHideNumber
 
                         scores.add(ScoreboardScore(score, lines, hideNumber, conditions))
                     }
@@ -108,9 +105,10 @@ class ScoreboardsConfig(
             }
 
             isList(path) -> {
-                if (getList(path).any { it !is String }) {
+                val rawList = getList(path)
+                if (rawList.any { it !is String }) {
                     mutableListOf<ScoreboardLine<Player>>().also { lineList ->
-                        getList(path).forEachIndexed { i, line ->
+                        rawList.forEachIndexed { i, line ->
                             if (line !is Map<*, *>) {
                                 if (line is String) {
                                     lineList.add(
@@ -130,8 +128,8 @@ class ScoreboardsConfig(
                             } else lineList.add(section.parseStaticLine(defaultRenderEvery))
                         }
                     }
-                } else listOf(AnimatedLine(getStringList(path).map {
-                    AnimatedLine.Frame(it, defaultVisibleFor, defaultRenderEvery)
+                } else listOf(AnimatedLine(rawList.map {
+                    AnimatedLine.Frame(it as String, defaultVisibleFor, defaultRenderEvery)
                 }))
             }
 
@@ -188,10 +186,10 @@ class ScoreboardsConfig(
 
                 is Map<*, *> -> {
                     val visibleForValue = frame["visibleFor"]
-                    val visibleFor = if (visibleForValue is Int && visibleForValue > 0) visibleForValue else defaultVisibleFor
+                    val visibleFor = visibleForValue as? Int ?: defaultVisibleFor
 
                     val renderEveryValue = frame["renderEvery"]
-                    val renderEvery = if (renderEveryValue is Int && renderEveryValue > 0) renderEveryValue else defaultRenderEvery
+                    val renderEvery = renderEveryValue as? Int ?: defaultRenderEvery
 
                     val text = frame["text"] ?: run {
                         plugin.logger.warning("Missing text value for frame '${this.currentPath}[$i]'.")

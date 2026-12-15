@@ -15,8 +15,10 @@ class VarReplacer(private val plugin: BukkitPlugin) : VarReplacer<Player> {
         get() = plugin.server.pluginManager.isPluginEnabled("PlaceholderAPI")
 
     override fun replace(text: String, viewer: Player): String {
+        if ('%' !in text) return translateColorCodes(text)
         var result = if (usePlaceholderAPI) PlaceholderAPI.setPlaceholders(viewer, text) else text
 
+        if ('%' !in result) return translateColorCodes(result)
         result = result
             .lazyReplace("%player_name%") { viewer.name }
             .lazyReplace("%player_displayname%") { viewer.displayName }

@@ -153,20 +153,25 @@ tasks {
         }
     }
 
-    publishAllPublicationsToHangar.get().dependsOn(syncAllPagesToHangar)
+    publishAllPublicationsToHangar.configure {
+        dependsOn(syncAllPagesToHangar)
+    }
 
     modrinth {
         token = findProperty("modrinth.token") as String? ?: System.getenv("MODRINTH_TOKEN")
         projectId = property("modrinth.project") as String?
-        uploadFile = shadowJar.get()
         gameVersions = mapVersions("modrinth.versions")
         loaders = arrayListOf("bukkit", "spigot", "paper", "folia", "purpur")
         changelog = parseGitHubChangelog()
 
+        uploadFile.set(shadowJar)
+
         syncBodyFrom = readme()
     }
 
-    modrinth.get().dependsOn(modrinthSyncBody)
+    modrinth.configure {
+        dependsOn(modrinthSyncBody)
+    }
 }
 
 fun readme(): Provider<String> = provider {

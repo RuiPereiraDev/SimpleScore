@@ -14,34 +14,28 @@ class WorldGuardImpl : IWorldGuard {
     private val worldGuard = WorldGuard.getInstance()
     private val worldGuardPlugin = WorldGuardPlugin.inst()
 
-    private var scoreboardFlag: SetFlag<String>? = null
-
-    init {
+    private val scoreboardFlag: SetFlag<String>? = run {
         val registry = worldGuard.flagRegistry
         try {
-            val flag = SetFlag("scoreboard", StringFlag("scoreboard"))
-            registry.register(flag)
-            scoreboardFlag = flag
+            SetFlag("scoreboard", StringFlag("scoreboard")).also(registry::register)
         } catch (_: FlagConflictException) {
-            val existing = registry.get("scoreboard")
-            if (existing is SetFlag<*>) {
-                @Suppress("UNCHECKED_CAST")
-                scoreboardFlag = existing as SetFlag<String>
-            }
+            @Suppress("UNCHECKED_CAST")
+            registry.get("scoreboard") as? SetFlag<String>
+        } catch (_: IllegalStateException) {
+            @Suppress("UNCHECKED_CAST")
+            registry.get("scoreboard") as? SetFlag<String>
         }
     }
 
     override fun getScoreboardFlag(player: Player, location: Location): List<String> {
-        if (scoreboardFlag != null) {
-            val world = BukkitAdapter.adapt(location.world)
-            val location = BukkitAdapter.asBlockVector(location)
-            val player = worldGuardPlugin.wrapPlayer(player)
+        val flag = scoreboardFlag ?: return emptyList()
+        val bukkitWorld = location.world ?: return emptyList()
 
-            val regionManager = worldGuard.platform.regionContainer.get(world)
-            val applicableRegions = regionManager?.getApplicableRegions(location)
+        val world = BukkitAdapter.adapt(bukkitWorld)
+        val regionManager = worldGuard.platform.regionContainer.get(world) ?: return emptyList()
+        val applicableRegions = regionManager.getApplicableRegions(BukkitAdapter.asBlockVector(location))
 
-            return applicableRegions?.queryValue(player, scoreboardFlag)?.toList() ?: emptyList()
-        }
-        return emptyList()
+        val wrappedPlayer = worldGuardPlugin.wrapPlayer(player)
+        return applicableRegions.queryValue(wrappedPlayer, flag)?.toList() ?: emptyList()
     }
 }
