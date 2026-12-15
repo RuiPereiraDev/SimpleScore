@@ -64,7 +64,6 @@ data class WrappedUpdateScore(
                     numberFormatField = null
                 }
             } catch (throwable: Throwable) {
-                throwable.printStackTrace()
                 throw ExceptionInInitializerError(throwable)
             }
         }

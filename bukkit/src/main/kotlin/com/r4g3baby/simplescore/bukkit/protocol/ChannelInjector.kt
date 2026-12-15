@@ -8,63 +8,80 @@ import org.bukkit.entity.Player
 import java.util.*
 import java.util.Collections.synchronizedMap
 
-class ChannelInjector {
-    companion object {
-        private val getPlayerHandle: Reflection.MethodInvoker
-        private val connectionField: Reflection.FieldAccessor
-        private val networkManagerField: Reflection.FieldAccessor
-        private val channelField: Reflection.FieldAccessor
+object ChannelInjector {
+    private val getPlayerHandle: Reflection.MethodInvoker
+    private val connectionField: Reflection.FieldAccessor
+    private val networkManagerField: Reflection.FieldAccessor
+    private val channelField: Reflection.FieldAccessor
 
-        private val channelLookup: MutableMap<Player, Channel> = synchronizedMap(WeakHashMap())
+    private val channelLookup: MutableMap<Player, Channel> = synchronizedMap(WeakHashMap())
 
-        init {
-            try {
-                val craftPlayer = Reflection.getClass("${OBC}.entity.CraftPlayer")
-                val entityPlayer = Reflection.findClass(
-                    "net.minecraft.server.level.ServerPlayer",
-                    "net.minecraft.server.level.EntityPlayer", "${NMS}.EntityPlayer"
-                )
-                val playerConnection = Reflection.findClass(
-                    "net.minecraft.server.network.ServerGamePacketListenerImpl",
-                    "net.minecraft.server.network.PlayerConnection", "${NMS}.PlayerConnection"
-                )
-                val networkManager = Reflection.findClass(
-                    "net.minecraft.network.Connection",
-                    "net.minecraft.network.NetworkManager", "${NMS}.NetworkManager"
-                )
+    init {
+        try {
+            val craftPlayer = Reflection.getClass("${OBC}.entity.CraftPlayer")
+            val entityPlayer = Reflection.findClass(
+                "net.minecraft.server.level.ServerPlayer",
+                "net.minecraft.server.level.EntityPlayer", "${NMS}.EntityPlayer"
+            )
+            val playerConnection = Reflection.findClass(
+                "net.minecraft.server.network.ServerGamePacketListenerImpl",
+                "net.minecraft.server.network.PlayerConnection", "${NMS}.PlayerConnection"
+            )
+            val networkManager = Reflection.findClass(
+                "net.minecraft.network.Connection",
+                "net.minecraft.network.NetworkManager", "${NMS}.NetworkManager"
+            )
 
-                getPlayerHandle = Reflection.getMethodByName(craftPlayer, "getHandle")
-                connectionField = Reflection.getField(entityPlayer, playerConnection)
-                networkManagerField = Reflection.getField(playerConnection, networkManager)
-                channelField = Reflection.getField(networkManager, Channel::class.java)
-            } catch (throwable: Throwable) {
-                throw ExceptionInInitializerError(throwable)
-            }
+            getPlayerHandle = Reflection.getMethodByName(craftPlayer, "getHandle")
+            connectionField = Reflection.getField(entityPlayer, playerConnection)
+            networkManagerField = Reflection.getField(playerConnection, networkManager)
+            channelField = Reflection.getField(networkManager, Channel::class.java)
+        } catch (throwable: Throwable) {
+            throw ExceptionInInitializerError(throwable)
+        }
+    }
+
+    fun getChannel(player: Player): Channel? {
+        var channel = channelLookup[player]
+
+        if (channel == null || !channel.isOpen) {
+            val handle = getPlayerHandle.invoke(player) ?: return null
+            val connection = connectionField.get(handle) ?: return null
+            val networkManager = networkManagerField.get(connection) ?: return null
+
+            channel = channelField.get(networkManager) as? Channel ?: return null
+            if (channel.isOpen) channelLookup[player] = channel
         }
 
-        fun getChannel(player: Player): Channel {
-            var channel = channelLookup[player]
+        return channel
+    }
 
-            if (channel == null || !channel.isOpen) {
-                val connection = connectionField.get(getPlayerHandle.invoke(player))
-                val networkManager = networkManagerField.get(connection)
+    fun removeChannel(player: Player) {
+        channelLookup.remove(player)
+    }
 
-                channel = channelField.get(networkManager) as Channel
-                channelLookup[player] = channel
-            }
+    fun clearChannels() {
+        channelLookup.clear()
+    }
 
-            return channel
-        }
+    fun Channel.writePackets(packets: Collection<WrappedPacket>): Boolean {
+        if (packets.isEmpty() || !isActive) return false
 
-        fun clearChannels() {
-            channelLookup.clear()
-        }
+        val eventLoop = eventLoop()
+        if (eventLoop.isShuttingDown) return false
 
-        fun Channel.writePacket(packet: WrappedPacket) = writePackets(packet)
-        fun Channel.writePackets(vararg packets: WrappedPacket) {
+        val writeBatch = Runnable {
+            if (!isActive) return@Runnable
             for (packet in packets) {
-                writeAndFlush(packet.handle)
+                write(packet.handle)
             }
+            flush()
         }
+
+        if (!eventLoop.inEventLoop()) {
+            eventLoop.execute(writeBatch)
+        } else writeBatch.run()
+
+        return true
     }
 }
