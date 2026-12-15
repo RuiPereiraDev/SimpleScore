@@ -3,6 +3,7 @@ package com.r4g3baby.simplescore.bukkit
 import com.r4g3baby.simplescore.BukkitPlugin
 import com.r4g3baby.simplescore.api.scoreboard.Scoreboard
 import com.r4g3baby.simplescore.api.scoreboard.data.Priority
+import com.r4g3baby.simplescore.api.scoreboard.data.Viewer
 import com.r4g3baby.simplescore.bukkit.command.MainCmd
 import com.r4g3baby.simplescore.bukkit.config.MainConfig
 import com.r4g3baby.simplescore.bukkit.hooks.PapiExpansion
@@ -14,7 +15,6 @@ import com.r4g3baby.simplescore.bukkit.protocol.modern.ModernProtocolHandler
 import com.r4g3baby.simplescore.bukkit.protocol.modern.TeamsProtocolHandler
 import com.r4g3baby.simplescore.bukkit.scoreboard.ScoreboardTask
 import com.r4g3baby.simplescore.bukkit.scoreboard.VarReplacer
-import com.r4g3baby.simplescore.api.scoreboard.data.Viewer
 import com.r4g3baby.simplescore.bukkit.util.ServerVersion
 import com.r4g3baby.simplescore.bukkit.worldguard.WorldGuardAPI
 import com.r4g3baby.simplescore.core.BaseManager
@@ -73,9 +73,10 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
         HandlerList.unregisterAll(plugin)
 
         clearViewers()
-        worldScoreboardsCache.clear()
-
+        protocolHandler.clearObjectives()
         ChannelInjector.clearChannels()
+
+        worldScoreboardsCache.clear()
 
         super.onDisable()
     }
@@ -128,7 +129,16 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
 
     override fun removeViewer(uniqueID: UUID): Viewer<Player>? {
         return super.removeViewer(uniqueID)?.also { viewer ->
-            viewer.reference.get()?.takeIf { it.isOnline }?.let(protocolHandler::removeObjective)
+            val player = viewer.reference.get()
+            if (player != null) {
+                try {
+                    protocolHandler.removeObjective(player)
+                } finally {
+                    ChannelInjector.removeChannel(player)
+                }
+            } else {
+                protocolHandler.clearObjective(uniqueID)
+            }
         }
     }
 
