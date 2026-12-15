@@ -11,31 +11,27 @@ import org.bukkit.entity.Player
 class WorldGuardImpl : IWorldGuard {
     private val worldGuardPlugin = WorldGuardPlugin.inst()
 
-    private var scoreboardFlag: SetFlag<String>? = null
-
-    init {
+    private val scoreboardFlag: SetFlag<String>? = run {
         val registry = worldGuardPlugin.flagRegistry
         try {
-            val flag = SetFlag("scoreboard", StringFlag("scoreboard"))
-            registry.register(flag)
-            scoreboardFlag = flag
+            SetFlag("scoreboard", StringFlag("scoreboard")).also(registry::register)
         } catch (_: FlagConflictException) {
-            val existing = registry.get("scoreboard")
-            if (existing is SetFlag<*>) {
-                @Suppress("UNCHECKED_CAST")
-                scoreboardFlag = existing as SetFlag<String>
-            }
+            @Suppress("UNCHECKED_CAST")
+            registry.get("scoreboard") as? SetFlag<String>
+        } catch (_: IllegalStateException) {
+            @Suppress("UNCHECKED_CAST")
+            registry.get("scoreboard") as? SetFlag<String>
         }
     }
 
     override fun getScoreboardFlag(player: Player, location: Location): List<String> {
-        if (scoreboardFlag != null) {
-            val regionManager = worldGuardPlugin.getRegionManager(location.world)
-            val applicableRegions = regionManager?.getApplicableRegions(location)
+        val flag = scoreboardFlag ?: return emptyList()
+        val bukkitWorld = location.world ?: return emptyList()
 
-            val player = worldGuardPlugin.wrapPlayer(player)
-            return applicableRegions?.queryValue(player, scoreboardFlag)?.toList() ?: emptyList()
-        }
-        return emptyList()
+        val regionManager = worldGuardPlugin.getRegionManager(bukkitWorld) ?: return emptyList()
+        val applicableRegions = regionManager.getApplicableRegions(location)
+
+        val wrappedPlayer = worldGuardPlugin.wrapPlayer(player)
+        return applicableRegions?.queryValue(wrappedPlayer, flag)?.toList() ?: emptyList()
     }
 }

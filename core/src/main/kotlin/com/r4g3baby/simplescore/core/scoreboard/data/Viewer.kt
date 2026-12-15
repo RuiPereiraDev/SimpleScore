@@ -15,6 +15,12 @@ class Viewer<V : Any>(
 ) : Viewer<V> {
     constructor(viewer: V) : this(WeakReference(viewer))
 
+    private companion object {
+        private val ENTRY_COMPARATOR = Comparator<StoredEntry<*>> { a, b ->
+            a.entry.priority.compareTo(b.entry.priority).takeIf { it != 0 } ?: a.order.compareTo(b.order)
+        }
+    }
+
     private data class StoredEntry<V : Any>(
         val entry: ScoreboardEntry<V>, val order: Long
     )
@@ -39,7 +45,7 @@ class Viewer<V : Any>(
                 return cached.entry
             }
 
-            val winning = entries.values.maxWithOrNull(compareBy({ it.entry.priority }, { it.order }))?.entry
+            val winning = entries.values.maxWithOrNull(ENTRY_COMPARATOR)?.entry
             if (cacheVersion.get() == currentVersion) {
                 cachedEntry = CachedEntry(currentVersion, winning)
             }

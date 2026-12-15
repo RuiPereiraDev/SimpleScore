@@ -18,35 +18,31 @@ class I18n<V : Any>(private val platform: Platform<V>) : I18n {
     @Volatile
     private var customBundle: ResourceBundle = NullBundle
 
-    // ConcurrentHashMap: trans() is called from both platform threads and async tasks
     private val messageFormatCache = ConcurrentHashMap<String, MessageFormat>()
 
     override fun trans(key: String, vararg args: Any, prefixed: Boolean): String {
-        val prefix = if (prefixed) {
-            trans("prefix", prefixed = false)
-        } else null
-
-        val translation = translateColorCodes(
-            buildString {
-                if (prefix?.isNotBlank() == true) append(prefix, " ")
-
-                try {
-                    try {
-                        append(customBundle.getString(key))
-                    } catch (_: MissingResourceException) {
-                        append(defaultBundle.getString(key))
-                    }
-                } catch (_: MissingResourceException) {
-                    platform.getLogger().warning("Missing translation key: $key.")
-                }
+        val raw = try {
+            try {
+                customBundle.getString(key)
+            } catch (_: MissingResourceException) {
+                defaultBundle.getString(key)
             }
-        )
-
-        if (args.isEmpty()) return translation
-        val format = messageFormatCache.computeIfAbsent(translation) {
-            MessageFormat(translation)
+        } catch (_: MissingResourceException) {
+            platform.getLogger().warning("Missing translation key: $key.")
+            ""
         }
-        return synchronized(format) { format.format(args) }
+
+        val colored = translateColorCodes(raw)
+        val formatted = if (args.isEmpty()) colored else {
+            val format = messageFormatCache.computeIfAbsent(colored) {
+                MessageFormat(colored)
+            }
+            synchronized(format) { format.format(args) }
+        }
+
+        if (!prefixed) return formatted
+        val prefix = trans("prefix", prefixed = false)
+        return if (prefix.isNotBlank()) "$prefix $formatted" else formatted
     }
 
     fun loadTranslations(language: String) {

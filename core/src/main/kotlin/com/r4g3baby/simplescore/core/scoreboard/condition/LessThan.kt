@@ -13,8 +13,8 @@ data class LessThan<V : Any>(
         val parsedInput = if (parseInput) varReplacer.replace(input, viewer) else input
         val parsedValue = if (parseValue) varReplacer.replace(value, viewer) else value
 
-        val inputAsDouble = parsedInput.toDoubleOrNull()
-        val valueAsDouble = parsedValue.toDoubleOrNull()
+        val inputAsDouble = parsedInput.toDoubleOrNull()?.takeUnless { it.isNaN() }
+        val valueAsDouble = parsedValue.toDoubleOrNull()?.takeUnless { it.isNaN() }
 
         return if (inputAsDouble != null && valueAsDouble != null) {
             val numericCompareResult = inputAsDouble.compareTo(valueAsDouble)

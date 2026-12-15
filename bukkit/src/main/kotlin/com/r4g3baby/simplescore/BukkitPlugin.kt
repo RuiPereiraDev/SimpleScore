@@ -32,7 +32,7 @@ class BukkitPlugin : JavaPlugin(), Platform<Player> {
 
         server.servicesManager.register(Manager::class.java, manager, this, ServicePriority.Normal)
 
-        WorldGuardAPI.initialize()
+        WorldGuardAPI.initialize(logger)
     }
 
     override fun onEnable() {

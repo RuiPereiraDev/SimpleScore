@@ -9,42 +9,54 @@ dependencies {
 }
 
 val generateProjectInfo: TaskProvider<Task> = tasks.register("generateProjectInfo") {
-    val outputDir = layout.buildDirectory.dir("generated/source/projectInfo/${rootProject.group}")
+    description = "Generates the ProjectInfo.kt source file with project metadata."
+
+    val projectGroup = rootProject.group.toString()
+    val projectName = rootProject.name
+    val projectVersion = rootProject.version.toString()
+    val bStatsBukkitId = rootProject.property("bStats.bukkit") as String
+    val githubUser = rootProject.property("github.user") as String
+    val githubRepo = rootProject.property("github.repo") as String
+
+    inputs.properties(
+        "projectGroup" to projectGroup,
+        "projectName" to projectName,
+        "projectVersion" to projectVersion,
+        "bStatsBukkitId" to bStatsBukkitId,
+        "githubUser" to githubUser,
+        "githubRepo" to githubRepo
+    )
+
+    val outputDir = layout.buildDirectory.dir("generated/source/projectInfo/$projectGroup")
     outputs.dir(outputDir)
 
-    val outputFile = outputDir.map { it.file("ProjectInfo.kt") }.get().asFile
     doLast {
+        val outputFile = outputDir.get().file("ProjectInfo.kt").asFile
         outputFile.parentFile.mkdirs()
         outputFile.writeText(
             """
-                package ${rootProject.group}
+                package $projectGroup
 
                 import net.swiftzer.semver.SemVer
 
                 object ProjectInfo {
-                    const val BSTATS_BUKKIT_ID: Int = ${rootProject.property("bStats.bukkit")}
+                    const val NAME: String = "$projectName"
+                    val VERSION: SemVer = SemVer.parse("$projectVersion")
 
-                    const val NAME: String = "${rootProject.name}"
-                    val VERSION: SemVer = SemVer.parse("${rootProject.version}")
+                    const val BSTATS_BUKKIT_ID: Int = $bStatsBukkitId
 
                     const val DOWNLOAD_URL: String = "https://modrinth.com/plugin/simplescore"
-                    const val GITHUB_USER: String = "${rootProject.property("github.user")}"
-                    const val GITHUB_REPO: String = "${rootProject.property("github.repo")}"
+                    const val GITHUB_USER: String = "$githubUser"
+                    const val GITHUB_REPO: String = "$githubRepo"
                 }
             """.trimIndent()
         )
     }
 }
 
-tasks {
-    compileKotlin {
-        dependsOn(generateProjectInfo)
-    }
-}
-
 kotlin {
     sourceSets.main {
-        kotlin.srcDir(generateProjectInfo.get().outputs)
+        kotlin.srcDir(generateProjectInfo)
     }
 }
 

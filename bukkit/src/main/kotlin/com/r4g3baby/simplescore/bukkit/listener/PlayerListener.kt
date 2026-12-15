@@ -28,10 +28,11 @@ class PlayerListener(private val manager: BukkitManager) : Listener {
     fun onPlayerChangedWorld(e: PlayerChangedWorldEvent) {
         manager.getViewer(e.player.uniqueId)?.let { viewer ->
             manager.updateViewerWorldScoreboard(viewer, e.player.world)
+            manager.updateViewerRegionScoreboard(viewer, e.player.location)
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = false)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onPlayerMove(e: PlayerMoveEvent) {
         val from = e.from ?: return
         val to = e.to ?: return

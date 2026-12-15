@@ -16,17 +16,18 @@ dependencies {
 
 tasks {
     processResources {
+        val tokens = mapOf(
+            "name" to rootProject.name,
+            "version" to rootProject.version.toString(),
+            "package" to rootProject.group.toString(),
+            "description" to "A simple animated scoreboard plugin for your server.",
+            "website" to "https://ruipereira.dev"
+        )
+        inputs.properties(tokens)
+
         filteringCharset = "UTF-8"
         filesMatching("plugin.yml") {
-            filter<ReplaceTokens>(
-                "tokens" to mapOf(
-                    "name" to rootProject.name,
-                    "version" to rootProject.version,
-                    "package" to rootProject.group,
-                    "description" to "A simple animated scoreboard plugin for your server.",
-                    "website" to "https://ruipereira.dev"
-                )
-            )
+            filter<ReplaceTokens>("tokens" to tokens)
         }
     }
 }
