@@ -1,6 +1,7 @@
 package com.r4g3baby.simplescore.bukkit.scheduler
 
 import com.r4g3baby.simplescore.BukkitPlugin
+import org.bukkit.entity.Entity
 
 class BukkitScheduler(private val plugin: BukkitPlugin) : Scheduler {
     private val bukkitScheduler = plugin.server.scheduler
@@ -11,6 +12,12 @@ class BukkitScheduler(private val plugin: BukkitPlugin) : Scheduler {
 
     override fun runTask(task: Runnable) {
         bukkitScheduler.runTask(plugin, task)
+    }
+
+    override fun runEntityTask(entity: Entity, task: Runnable) {
+        if (!plugin.server.isPrimaryThread) {
+            bukkitScheduler.runTask(plugin, task)
+        } else task.run()
     }
 
     override fun runTaskAsync(task: Runnable) {

@@ -93,17 +93,20 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
 
         // Refresh player scoreboards
         plugin.server.onlinePlayers.forEach { player ->
-            val viewer = getOrCreateViewer(player)
+            plugin.scheduler.runEntityTask(player) {
+                if (!player.isOnline) return@runEntityTask
 
-            viewer.getScoreboard(plugin.provider)?.let { forcedScoreboard ->
-                val scoreboard = getScoreboard(forcedScoreboard.name)
-                if (scoreboard != null) {
-                    viewer.setScoreboard(scoreboard, plugin.provider, Priority.Highest)
-                } else viewer.removeScoreboard(plugin.provider)
+                val viewer = getOrCreateViewer(player)
+                viewer.getScoreboard(plugin.provider)?.let { forcedScoreboard ->
+                    val scoreboard = getScoreboard(forcedScoreboard.name)
+                    if (scoreboard != null) {
+                        viewer.setScoreboard(scoreboard, plugin.provider, Priority.Highest)
+                    } else viewer.removeScoreboard(plugin.provider)
+                }
+
+                updateViewerWorldScoreboard(viewer, player.world)
+                updateViewerRegionScoreboard(viewer, player.location)
             }
-
-            updateViewerWorldScoreboard(viewer, player.world)
-            updateViewerRegionScoreboard(viewer, player.location)
         }
     }
 
