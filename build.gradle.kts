@@ -15,7 +15,7 @@ plugins {
 }
 
 group = "com.r4g3baby.simplescore"
-version = "4.4.1"
+version = "4.4.2-dev"
 
 val githubUser = property("github.user") as String
 val githubRepo = property("github.repo") as String
