@@ -22,16 +22,22 @@ public interface Viewer<V : Any> {
      * @property priority The [Priority] level assigned to this entry.
      */
     public data class ScoreboardEntry<V : Any>(
-        val provider: Provider,
-        val scoreboard: Scoreboard<V>?,
-        val priority: Priority
+        val provider: Provider, val scoreboard: Scoreboard<V>?, val priority: Priority
     )
 
     /**
      * A [WeakReference] to the underlying player instance of type [V], allowing garbage collection
      * once no strong references remain.
      */
+    public val playerRef: WeakReference<V>
+
+    /**
+     * A [WeakReference] to the underlying player instance of type [V], allowing garbage collection
+     * once no strong references remain.
+     */
+    @Deprecated("Use playerRef instead.", ReplaceWith("playerRef"))
     public val reference: WeakReference<V>
+        get() = playerRef
 
     /**
      * The currently winning [ScoreboardEntry] selected from the highest-[Priority] [Provider]

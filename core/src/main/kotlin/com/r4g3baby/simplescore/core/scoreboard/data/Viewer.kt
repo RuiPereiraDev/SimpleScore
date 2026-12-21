@@ -11,7 +11,7 @@ import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.atomic.AtomicLong
 
 class Viewer<V : Any>(
-    override val reference: WeakReference<V>
+    override val playerRef: WeakReference<V>
 ) : Viewer<V> {
     constructor(viewer: V) : this(WeakReference(viewer))
 
@@ -106,6 +106,6 @@ class Viewer<V : Any>(
     }
 
     override fun toString(): String {
-        return "Viewer(reference=${reference.get()}, scoreboardEntry=$scoreboardEntry, hidingProviders=$hidingProviders)"
+        return "Viewer(playerRef=${playerRef.get()}, scoreboardEntry=$scoreboardEntry, hidingProviders=$hidingProviders)"
     }
 }

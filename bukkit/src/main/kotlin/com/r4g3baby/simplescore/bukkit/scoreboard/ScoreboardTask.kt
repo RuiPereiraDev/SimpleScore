@@ -31,7 +31,7 @@ class ScoreboardTask(
             }
 
             manager.viewers.forEach { viewer ->
-                val player = viewer.reference.get()
+                val player = viewer.playerRef.get()
                 if (player == null || !player.isOnline) return@forEach
 
                 try {

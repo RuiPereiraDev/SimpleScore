@@ -72,7 +72,7 @@ abstract class BaseManager<V : Any, T : Any>(
     protected open fun getOrCreateViewer(uniqueID: UUID, viewer: V): Viewer<V> {
         val existing = viewersMap[uniqueID]
         if (existing != null) {
-            if (existing.reference.get() === viewer) return existing
+            if (existing.playerRef.get() === viewer) return existing
             else removeViewer(uniqueID)
         }
 
