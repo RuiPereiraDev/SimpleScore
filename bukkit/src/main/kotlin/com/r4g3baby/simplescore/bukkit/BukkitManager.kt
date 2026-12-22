@@ -132,7 +132,7 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
 
     override fun removeViewer(uniqueID: UUID): Viewer<Player>? {
         return super.removeViewer(uniqueID)?.also { viewer ->
-            val player = viewer.reference.get()
+            val player = viewer.playerRef.get()
             if (player != null) {
                 try {
                     protocolHandler.removeObjective(player)
@@ -147,7 +147,7 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
 
     private val worldProvider = plugin.provider.withContext("world")
     internal fun updateViewerWorldScoreboard(viewer: Viewer<Player>, world: World) {
-        val player = viewer.reference.get() ?: return
+        val player = viewer.playerRef.get() ?: return
         val scoreboards = getForWorld(world)
         if (scoreboards.isNotEmpty()) {
             val scoreboard = scoreboards.firstOrNull { it.canSee(player, varReplacer) }
@@ -157,7 +157,7 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
 
     private val regionProvider = plugin.provider.withContext("region")
     internal fun updateViewerRegionScoreboard(viewer: Viewer<Player>, location: Location) {
-        val player = viewer.reference.get() ?: return
+        val player = viewer.playerRef.get() ?: return
         val scoreboards = WorldGuardAPI.getScoreboardFlag(player, location)
         if (scoreboards.isNotEmpty()) {
             val scoreboard = scoreboards.mapNotNull { getScoreboard(it) }.firstOrNull { it.canSee(player, varReplacer) }
