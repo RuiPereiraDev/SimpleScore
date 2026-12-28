@@ -132,15 +132,13 @@ class BukkitManager(private val plugin: BukkitPlugin) : BaseManager<Player, Yaml
 
     override fun removeViewer(uniqueID: UUID): Viewer<Player>? {
         return super.removeViewer(uniqueID)?.also { viewer ->
-            val player = viewer.playerRef.get()
-            if (player != null) {
-                try {
+            try {
+                val player = viewer.playerRef.get()
+                if (player != null) {
                     protocolHandler.removeObjective(player)
-                } finally {
-                    ChannelInjector.removeChannel(player)
-                }
-            } else {
-                protocolHandler.clearObjective(uniqueID)
+                } else protocolHandler.clearObjective(uniqueID)
+            } finally {
+                ChannelInjector.removeChannel(uniqueID)
             }
         }
     }
