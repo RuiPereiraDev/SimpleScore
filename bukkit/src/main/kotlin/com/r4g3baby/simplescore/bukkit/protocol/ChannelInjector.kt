@@ -6,7 +6,7 @@ import com.r4g3baby.simplescore.core.util.Reflection
 import io.netty.channel.Channel
 import org.bukkit.entity.Player
 import java.util.*
-import java.util.Collections.synchronizedMap
+import java.util.concurrent.ConcurrentHashMap
 
 object ChannelInjector {
     private val getPlayerHandle: Reflection.MethodInvoker
@@ -14,7 +14,7 @@ object ChannelInjector {
     private val networkManagerField: Reflection.FieldAccessor
     private val channelField: Reflection.FieldAccessor
 
-    private val channelLookup: MutableMap<Player, Channel> = synchronizedMap(WeakHashMap())
+    private val channelLookup = ConcurrentHashMap<UUID, Channel>()
 
     init {
         try {
@@ -41,23 +41,31 @@ object ChannelInjector {
         }
     }
 
-    fun getChannel(player: Player): Channel? {
-        var channel = channelLookup[player]
-
-        if (channel == null || !channel.isOpen) {
-            val handle = getPlayerHandle.invoke(player) ?: return null
-            val connection = connectionField.get(handle) ?: return null
-            val networkManager = networkManagerField.get(connection) ?: return null
-
-            channel = channelField.get(networkManager) as? Channel ?: return null
-            if (channel.isOpen) channelLookup[player] = channel
-        }
-
-        return channel
+    private fun resolveChannel(player: Player): Channel? {
+        val handle = getPlayerHandle.invoke(player) ?: return null
+        val connection = connectionField.get(handle) ?: return null
+        val networkManager = networkManagerField.get(connection) ?: return null
+        return channelField.get(networkManager) as? Channel
     }
 
-    fun removeChannel(player: Player) {
-        channelLookup.remove(player)
+    fun getChannel(player: Player): Channel? {
+        val cached = channelLookup[player.uniqueId]
+        if (cached != null && cached.isOpen) return cached
+
+        val channel = resolveChannel(player)
+        if (channel != null && channel.isOpen) {
+            channelLookup[player.uniqueId] = channel
+            return channel
+        }
+
+        if (cached != null) {
+            channelLookup.remove(player.uniqueId, cached)
+        }
+        return null
+    }
+
+    fun removeChannel(uniqueID: UUID) {
+        channelLookup.remove(uniqueID)
     }
 
     fun clearChannels() {
