@@ -1,17 +1,16 @@
+import com.vanniktech.maven.publish.*
 import io.papermc.hangarpublishplugin.model.Platforms
 import org.jetbrains.dokka.gradle.DokkaExtension
 import org.jetbrains.dokka.gradle.engine.plugins.DokkaHtmlPluginParameters
-import org.jetbrains.dokka.gradle.tasks.DokkaGenerateTask
 import java.time.Year
 
 plugins {
-    id("maven-publish")
     alias(libs.plugins.kotlin)
     alias(libs.plugins.dokka)
-    alias(libs.plugins.dokkaJavadoc) apply false
     alias(libs.plugins.shadow)
     alias(libs.plugins.hangar)
     alias(libs.plugins.minotaur)
+    alias(libs.plugins.mavenPublish) apply false
 }
 
 group = "com.r4g3baby.simplescore"
@@ -39,20 +38,9 @@ subprojects {
     group = rootProject.group
     version = rootProject.version
 
-    apply(plugin = "maven-publish")
     apply(plugin = "org.jetbrains.kotlin.jvm")
 
     val moduleArtifactId = "${rootProject.name}-${path.replace(":", "-").drop(1)}".lowercase()
-
-    publishing {
-        publications {
-            create<MavenPublication>("mavenJava") {
-                artifactId = moduleArtifactId
-
-                from(components["java"])
-            }
-        }
-    }
 
     plugins.withId("org.jetbrains.dokka") {
         extensions.configure<DokkaExtension> {
@@ -69,27 +57,68 @@ subprojects {
         }
     }
 
-    plugins.withId("org.jetbrains.dokka-javadoc") {
-        val javadocJar = tasks.register<Jar>("javadocJar") {
-            group = JavaBasePlugin.DOCUMENTATION_GROUP
-            description = "Assembles a jar archive containing the Dokka Javadoc."
-            archiveClassifier = "javadoc"
-            from(tasks.named<DokkaGenerateTask>("dokkaGeneratePublicationJavadoc").flatMap { it.outputDirectory })
+    plugins.withId("com.vanniktech.maven.publish.base") {
+        extensions.configure<MavenPublishBaseExtension> {
+            configure(
+                KotlinJvm(
+                    javadocJar = JavadocJar.Dokka("dokkaGeneratePublicationHtml"),
+                    sourcesJar = SourcesJar.Sources()
+                )
+            )
+
+            coordinates(
+                groupId = project.group.toString(),
+                artifactId = moduleArtifactId,
+                version = project.version.toString()
+            )
+
+            publishToMavenCentral(
+                automaticRelease = true
+            )
+            signAllPublications()
+
+            pom {
+                url = githubUrl
+                inceptionYear = "2018"
+
+                licenses {
+                    license {
+                        name = "The MIT License"
+                        url = "https://opensource.org/licenses/MIT"
+                        distribution = "https://opensource.org/licenses/MIT"
+                    }
+                }
+
+                developers {
+                    developer {
+                        id = githubUser
+                        name = "Rui Pereira"
+                        email = "me@ruipereira.dev"
+                        url = "https://ruipereira.dev"
+                    }
+                }
+
+                scm {
+                    url = githubUrl
+                    connection = "scm:git:git://github.com/$githubUser/$githubRepo.git"
+                    developerConnection = "scm:git:ssh://git@github.com/$githubUser/$githubRepo.git"
+                }
+            }
         }
 
-        publishing {
-            publications.named<MavenPublication>("mavenJava") {
-                artifact(javadocJar)
+        plugins.withId("signing") {
+            extensions.configure<SigningExtension> {
+                isRequired = gradle.startParameter.taskNames.none {
+                    it.contains("MavenLocal", ignoreCase = true)
+                } || gradle.startParameter.taskNames.any {
+                    it.contains("MavenCentral", ignoreCase = true)
+                }
             }
         }
     }
 }
 
 allprojects {
-    java {
-        withSourcesJar()
-    }
-
     kotlin {
         jvmToolchain(8)
     }
@@ -101,9 +130,9 @@ allprojects {
             }
 
             pluginsConfiguration.named<DokkaHtmlPluginParameters>("html") {
-                footerMessage = "© 2018-${Year.now().value} Rui Pereira"
                 homepageLink = githubUrl
                 separateInheritedMembers = true
+                footerMessage = "© 2018-${Year.now().value} Rui Pereira"
             }
         }
     }

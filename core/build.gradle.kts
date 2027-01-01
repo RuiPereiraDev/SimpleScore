@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.dokka)
+    alias(libs.plugins.mavenPublish)
 }
 
 dependencies {
@@ -68,5 +69,12 @@ dokka {
             matchingRegex = "com\\.r4g3baby\\.simplescore\\.core\\.util(\\..*)?"
             suppress = true
         }
+    }
+}
+
+mavenPublishing {
+    pom {
+        name = "SimpleScore Core"
+        description = "Built-in platform-agnostic implementations for SimpleScore."
     }
 }
