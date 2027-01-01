@@ -1,7 +1,11 @@
-import com.vanniktech.maven.publish.*
+import com.vanniktech.maven.publish.JavadocJar
+import com.vanniktech.maven.publish.KotlinJvm
+import com.vanniktech.maven.publish.MavenPublishBaseExtension
+import com.vanniktech.maven.publish.SourcesJar
 import io.papermc.hangarpublishplugin.model.Platforms
 import org.jetbrains.dokka.gradle.DokkaExtension
 import org.jetbrains.dokka.gradle.engine.plugins.DokkaHtmlPluginParameters
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import java.time.Year
 
 plugins {
@@ -37,8 +41,6 @@ dokka {
 subprojects {
     group = rootProject.group
     version = rootProject.version
-
-    apply(plugin = "org.jetbrains.kotlin.jvm")
 
     val moduleArtifactId = "${rootProject.name}-${path.replace(":", "-").drop(1)}".lowercase()
 
@@ -119,8 +121,10 @@ subprojects {
 }
 
 allprojects {
-    kotlin {
-        jvmToolchain(8)
+    plugins.withId("org.jetbrains.kotlin.jvm") {
+        extensions.configure<KotlinJvmProjectExtension> {
+            jvmToolchain(8)
+        }
     }
 
     plugins.withId("org.jetbrains.dokka") {
