@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.kotlin)
     alias(libs.plugins.dokka)
     alias(libs.plugins.mavenPublish)
 }

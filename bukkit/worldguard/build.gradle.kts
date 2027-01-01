@@ -1,3 +1,7 @@
+plugins {
+    alias(libs.plugins.kotlin)
+}
+
 dependencies {
     api(project(":core"))
 
