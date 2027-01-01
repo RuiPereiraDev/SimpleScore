@@ -1,42 +1,56 @@
 name: Docs
 
 on:
-  push:
-    tags: [ "v*.*.*" ]
+  workflow_call:
   workflow_dispatch:
 
-permissions:
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
-  group: documentation
+  group: pages
   cancel-in-progress: false
 
 jobs:
-  dokka:
-    name: Dokka Docs
+  build:
+    name: Build Dokka Docs
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup Java 21
-        uses: actions/setup-java@v5
+      - name: Setup Java 25
+        uses: actions/setup-java@v6
         with:
-          java-version: 21
+          java-version: 25
           distribution: temurin
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Dokka Generate with Gradle Wrapper
+      - name: Generate Dokka docs
         run: ./gradlew :dokkaGenerate
 
-      - name: Upload Dokka Docs to GitHub Pages
+      - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: ${{ github.workspace }}/build/dokka/html
+          path: build/dokka/html
 
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
       - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v5

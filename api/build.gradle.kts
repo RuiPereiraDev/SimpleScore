@@ -1,6 +1,6 @@
 plugins {
     alias(libs.plugins.dokka)
-    alias(libs.plugins.dokkaJavadoc)
+    alias(libs.plugins.mavenPublish)
 }
 
 kotlin {
@@ -11,5 +11,12 @@ dokka {
     dokkaSourceSets.configureEach {
         includes.from("Module.md")
         reportUndocumented = true
+    }
+}
+
+mavenPublishing {
+    pom {
+        name = "SimpleScore API"
+        description = "Platform-agnostic public API for SimpleScore."
     }
 }
